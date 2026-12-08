@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl" data-mode="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0a0a12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -598,6 +599,25 @@ html.hc .grow small,html.hc .hint{font-weight:600}
 .pr-time{cursor:pointer;position:relative;border-radius:14px;transition:background .2s}
 .pr-time:active{background:rgba(255,255,255,.12)}
 .pr-ed{font-style:normal;font-size:12px;position:absolute;top:2px;left:4px;opacity:.85}
+html{color-scheme:light}html[data-mode=dark]{color-scheme:dark}
+.sheet{max-height:90dvh}
+#tpk{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);animation:fadeIn .2s}
+#tpk .box{background:var(--bg2);color:var(--text);border-radius:24px;width:min(340px,92vw);padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.5);direction:rtl}
+#tpk .disp{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;border-radius:18px;padding:12px;margin-bottom:12px;direction:ltr}
+#tpk .disp b{font-size:44px;font-weight:800;letter-spacing:1px;cursor:pointer;padding:0 6px;border-radius:10px;opacity:.6}
+#tpk .disp b.on{opacity:1;background:rgba(255,255,255,.18)}
+#tpk .ap{display:flex;flex-direction:column;gap:4px;margin-inline-start:6px}
+#tpk .ap button{border:0;border-radius:8px;padding:4px 10px;font:inherit;font-weight:700;background:rgba(255,255,255,.18);color:#fff;opacity:.6}
+#tpk .ap button.on{opacity:1;background:#fff;color:var(--p1)}
+#tpk .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;direction:ltr}
+#tpk .grid button{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:11px 0;font:inherit;font-size:17px;font-weight:700}
+#tpk .grid button.on{background:var(--p1);color:#fff;border-color:transparent}
+#tpk .fine{display:flex;gap:7px;margin-top:8px;direction:ltr}
+#tpk .fine button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 0;font:inherit;font-weight:700}
+#tpk .act{display:flex;gap:8px;margin-top:12px}
+#tpk .act button{flex:1;border:0;border-radius:14px;padding:12px;font:inherit;font-weight:800}
+#tpk .act .ok{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff}
+#tpk .act .no{background:var(--card2);color:var(--text)}
 </style>
 </head>
 <body>
@@ -5029,6 +5049,26 @@ if(S().lock.on&&S().lock.pin)showLock();
 {const st=actState();if(st){if(st.expired||st.plan==='trial')showAct();else if(st.plan!=='life'&&st.left<=3)setTimeout(()=>toast(`⏳ متبقي ${st.left} يوم على انتهاء الاشتراك`),1500)}}
 setTimeout(checkAlerts,1500);setTimeout(gcAtts,5000);setInterval(checkAct,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAct()});
+let _tp=null;
+function tpOpen(inp){const v=(inp.value||'').match(/^(\d{1,2}):(\d{2})/);const now=new Date();let h=v?+v[1]:now.getHours(),m=v?+v[2]:now.getMinutes();_tp={inp,h,m,mode:'h'};tpDraw()}
+function tpDraw(){if(!_tp)return;const t=_tp,pm=t.h>=12,h12=(t.h%12)||12,pad=n=>String(n).padStart(2,'0');let el=document.getElementById('tpk');if(!el){el=document.createElement('div');el.id='tpk';el.onclick=e=>{if(e.target===el)tpClose()};document.body.appendChild(el)}
+ const grid=t.mode==='h'?[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>`<button class="${n===h12?'on':''}" onclick="tpSetH(${n})">${n}</button>`).join(''):[0,5,10,15,20,25,30,35,40,45,50,55].map(n=>`<button class="${n===t.m?'on':''}" onclick="tpSetM(${n})">${pad(n)}</button>`).join('');
+ el.innerHTML=`<div class="box"><div class="disp"><b class="${t.mode==='h'?'on':''}" onclick="_tp.mode='h';tpDraw()">${pad(h12)}</b><b style="opacity:1;padding:0">:</b><b class="${t.mode==='m'?'on':''}" onclick="_tp.mode='m';tpDraw()">${pad(t.m)}</b><div class="ap"><button class="${!pm?'on':''}" onclick="tpAP(0)">ص</button><button class="${pm?'on':''}" onclick="tpAP(1)">م</button></div></div>
+ <div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:8px">${t.mode==='h'?'اختر الساعة':'اختر الدقائق'}</div><div class="grid">${grid}</div>
+ ${t.mode==='m'?`<div class="fine"><button onclick="tpFine(-1)">−1</button><button onclick="tpFine(1)">+1</button></div>`:''}
+ <div class="act"><button class="no" onclick="tpClose()">إلغاء</button><button class="ok" onclick="tpOk()">تعيين</button></div></div>`}
+function tpSetH(n){const pm=_tp.h>=12;_tp.h=(n%12)+(pm?12:0);_tp.mode='m';tpDraw()}
+function tpSetM(n){_tp.m=n;tpDraw()}
+function tpFine(d){_tp.m=(_tp.m+d+60)%60;tpDraw()}
+function tpAP(p){const h=_tp.h%12;_tp.h=h+(p?12:0);tpDraw()}
+function tpClose(){_tp=null;const el=document.getElementById('tpk');if(el)el.remove()}
+function tpOk(){const t=_tp;if(!t)return;const v=String(t.h).padStart(2,'0')+':'+String(t.m).padStart(2,'0');t.inp.value=v;t.inp.dispatchEvent(new Event('input',{bubbles:true}));t.inp.dispatchEvent(new Event('change',{bubbles:true}));tpClose()}
+const tpTouch=()=>matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
+['mousedown','touchend','click'].forEach(ev=>document.addEventListener(ev,e=>{const i=e.target&&e.target.closest&&e.target.closest('input[type=time]');if(!i||!tpTouch()||i.disabled)return;e.preventDefault();e.stopPropagation();if(ev!=='mousedown'&&!_tp){i.blur();tpOpen(i)}},{capture:true,passive:false}));
+function kbFit(){const vv=window.visualViewport,sh=document.getElementById('sheet');if(!vv||!sh)return;const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);if(kb>60){sh.style.bottom=kb+'px';sh.style.maxHeight=Math.round(vv.height*0.94)+'px'}else{sh.style.bottom='';sh.style.maxHeight=''}
+ const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea,select')&&sh.contains(a))setTimeout(()=>a.scrollIntoView({block:'center',behavior:'smooth'}),60)}
+if(window.visualViewport){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit)}
+document.addEventListener('focusin',e=>{const a=e.target;if(a&&a.matches&&a.matches('input:not([type=time]):not([type=date]),textarea')&&a.closest('#sheet,.sheet'))[250,600].forEach(d=>setTimeout(()=>{if(document.activeElement===a)a.scrollIntoView({block:'center',behavior:'smooth'})},d))});
 </script>
 </body>
 </html>

@@ -674,6 +674,14 @@ body.kb #view{padding-bottom:45vh}
 #camOv .cam-msg{max-height:70vh;overflow:auto}
 #camOv.denied .cam-bar,#camOv.denied .cam-frame{display:none}
 #camOv.denied .cam-msg{top:90px;bottom:20px;display:flex;flex-direction:column;justify-content:center;max-height:none}
+.ov-x{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:1000;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:18px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.onb .ov-x,.rp-ov .ov-x{background:var(--card2);color:var(--text)}
+.sh-x{position:absolute;top:10px;left:12px;width:36px;height:36px;border-radius:50%;border:0;background:var(--card2);color:var(--text);font-size:16px;font-weight:700;cursor:pointer;z-index:5}
+.sheet>h2:first-of-type{padding-left:44px}
+.cam-warn{background:rgba(245,158,11,.14);color:var(--text);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.8;margin-bottom:10px}
+.cam-steps{margin:6px 0 12px;padding-inline-start:20px;font-size:14px;line-height:1.9}.cam-steps li{margin-bottom:6px}
+.dglog{background:var(--card);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.9;min-height:44px}
+#camOv .cam-howto .cam-steps{color:#fff}#camOv .cam-howto .cam-warn{color:#fff}
 </style>
 </head>
 <body>
@@ -3657,7 +3665,7 @@ function alertUser(title,body){chime();vib([200,100,200]);
 let toastT;
 function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${msg}</span>${undo?'<button>تراجع</button>':''}`;if(undo)t.querySelector('button').onclick=()=>{undo();t.classList.remove('show')};t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),undo?5000:2400)}
 function burst(e){const x=e.clientX||innerWidth/2,y=e.clientY||innerHeight/2,c=[THEMES[S().theme][0],THEMES[S().theme][1],'#f59e0b','#10b981'];for(let i=0;i<14;i++){const s=document.createElement('i');s.className='burst';const a=Math.PI*2*i/14,r=40+Math.random()*40;s.style.cssText=`left:${x}px;top:${y}px;background:${c[i%4]};--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px`;document.body.appendChild(s);setTimeout(()=>s.remove(),750)}vib(20)}
-function openSheet(html){const s=$('#sheet');const _keep=s.classList.contains('show')?s.scrollTop:0;s.innerHTML=`<div class="grab"></div>${html}`;s.scrollTop=_keep;applyTexts(s);requestAnimationFrame(()=>{$('#bd').classList.add('show');s.classList.add('show')})}
+function openSheet(html){const s=$('#sheet');const _keep=s.classList.contains('show')?s.scrollTop:0;s.innerHTML=`<div class="grab"></div><button type="button" class="sh-x" onclick="closeSheet()" aria-label="إغلاق">✕</button>${html}`;s.scrollTop=_keep;applyTexts(s);requestAnimationFrame(()=>{$('#bd').classList.add('show');s.classList.add('show')})}
 function closeSheet(quick){$('#bd').classList.remove('show');$('#sheet').classList.remove('show');sheetCfg=null}
 function confirmBox(msg,yes){openSheet(`<h2>تأكيد</h2><p style="line-height:1.8">${msg}</p><div class="acts"><button class="btn" id="cfY">نعم</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>`);$('#cfY').onclick=()=>{closeSheet();yes()}}
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('.seg button,.pick button');if(!b||!b.parentElement.dataset.k)return;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(sheetCfg&&sheetCfg.onSeg)sheetCfg.onSeg(b.parentElement.dataset.k,b.dataset.v)});
@@ -5398,8 +5406,8 @@ function camCapture(title){return new Promise(async res=>{if(!camSupported())ret
  const stop=()=>{try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}stream=null};
  const fin=r=>{if(done)return;done=true;window._camOpen=false;stop();el.remove();_cam=null;res(r)};_cam={fin};el._fin=fin;
  const start=async()=>{stop();el.classList.remove('denied');msg.style.display='';msg.textContent='جاري فتح الكاميرا…';try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1440}},audio:false});v.srcObject=stream;await v.play().catch(()=>{});msg.style.display='none'}
-  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||e.name==='NotReadableError')){el.classList.add('denied');msg.style.pointerEvents='auto';msg.innerHTML=`<div style="font-size:42px">📷</div><b>الكاميرا محجوبة عن التطبيق</b><div class="cam-btns"><button type="button" class="cam-sys">📸 افتح كاميرا الهاتف</button><button type="button" class="cam-retry">🔁 حاول مرة ثانية</button><button type="button" class="cam-help">❓ كيف أسمح بالكاميرا</button></div>`;
-   msg.querySelector('.cam-sys').onclick=async()=>{const fs=await pickFile('image/*',1,false);if(fs[0])fin(fs[0])};msg.querySelector('.cam-retry').onclick=()=>start();msg.querySelector('.cam-help').onclick=()=>{msg.querySelector('.cam-btns').insertAdjacentHTML('afterend',`<div class="cam-howto"><b>حتى تشتغل الكاميرا داخل التطبيق:</b><br>١. اضغط مطولاً على أيقونة التطبيق ← <b>معلومات التطبيق</b> ← <b>الأذونات</b> ← <b>الكاميرا</b> ← <b>السماح</b>.<br>٢. أو من كروم: ⋮ ← <b>الإعدادات</b> ← <b>إعدادات الموقع</b> ← <b>الكاميرا</b> ← اختر موقع التطبيق ← <b>سماح</b>.<br>٣. وتأكد إن كروم نفسه مسموح له بالكاميرا: إعدادات الهاتف ← التطبيقات ← Chrome ← الأذونات ← الكاميرا.</div>`);msg.querySelector('.cam-help').remove()}}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||e.name==='NotReadableError')){el.classList.add('denied');msg.style.pointerEvents='auto';msg.innerHTML=`<div style="font-size:42px">📷</div><b>الكاميرا محجوبة عن التطبيق</b><div class="cam-btns"><button type="button" class="cam-sys">📸 افتح كاميرا الهاتف</button><button type="button" class="cam-retry">🔁 حاول مرة ثانية</button><button type="button" class="cam-help">❓ كيف أسمح بالكاميرا</button><button type="button" class="cam-diag">🔍 فحص المشكلة</button></div>`;msg.querySelector('.cam-diag').onclick=()=>{fin(null);setTimeout(mediaDiag,350)};
+   msg.querySelector('.cam-sys').onclick=async()=>{const fs=await pickFile('image/*',1,false);if(fs[0])fin(fs[0])};msg.querySelector('.cam-retry').onclick=()=>start();msg.querySelector('.cam-help').onclick=()=>{msg.querySelector('.cam-btns').insertAdjacentHTML('afterend',`<div class="cam-howto">${camHelpHTML()}</div><div style="display:none"><b>حتى تشتغل الكاميرا داخل التطبيق:</b><br>١. اضغط مطولاً على أيقونة التطبيق ← <b>معلومات التطبيق</b> ← <b>الأذونات</b> ← <b>الكاميرا</b> ← <b>السماح</b>.<br>٢. أو من كروم: ⋮ ← <b>الإعدادات</b> ← <b>إعدادات الموقع</b> ← <b>الكاميرا</b> ← اختر موقع التطبيق ← <b>سماح</b>.<br>٣. وتأكد إن كروم نفسه مسموح له بالكاميرا: إعدادات الهاتف ← التطبيقات ← Chrome ← الأذونات ← الكاميرا.</div>`);msg.querySelector('.cam-help').remove()}}
   else fin('fallback')}};
  el.querySelector('.cam-x').onclick=()=>fin(null);
  el.querySelector('.cam-sw').onclick=()=>{facing=facing==='environment'?'user':'environment';start()};
@@ -5417,6 +5425,53 @@ async function ocrInvoice(cam){if(cam===undefined)cam=1;const f=await getPhoto(c
  catch(e){unbusy();toast('⚠️ القراءة تحتاج إنترنت أول مرة — الصورة انحفظت كمرفق')}}
 /* كل حقول رفع الملفات بالتطبيق (الشعار، صوت الأذان، الاستيراد…) تنربط بالصفحة قبل الفتح */
 (()=>{const oc=HTMLInputElement.prototype.click;HTMLInputElement.prototype.click=function(){if(this.type==='file'&&!this.isConnected){this.style.cssText+=';position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(this);this.addEventListener('change',()=>setTimeout(()=>{if(this.parentNode)this.remove()},3000),{once:true})}return oc.call(this)}})();
+/* ================= زر إغلاق لكل الواجهات ================= */
+function closeOverlay(el){if(!el)return;const id=el.id;
+ if(id==='rpOv'){try{closeReport()}catch(e){el.remove()}return}
+ if(id==='busy'){unbusy();return}
+ if(id==='onb'){D.onboarded=true;save();el.style.opacity=0;setTimeout(()=>{el.remove();render()},300);return}
+ if(id==='adhOv'){closeAdhan();return}if(id==='tpk'){tpClose();return}if(id==='camOv'){el._fin?el._fin(null):el.remove();return}
+ if(el.classList.contains('viewer')){history.back();return}
+ el.remove()}
+function addX(el){if(!el||el.querySelector(':scope > .ov-x')||el.id==='actScr'||el.id==='lock'||el.id==='camOv'||el.id==='dlPick'||el.id==='rpPrint')return;
+ const b=document.createElement('button');b.type='button';b.className='ov-x';b.setAttribute('aria-label','إغلاق');b.textContent='✕';b.onclick=e=>{e.stopPropagation();closeOverlay(el)};el.appendChild(b)}
+const OV_SEL='.alertbox,.rp-ov,.onb,.viewer,#adhOv,#tpk,#busy';
+try{new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.parentNode===document.body&&n.matches(OV_SEL))addX(n)}).observe(document.body,{childList:true});document.querySelectorAll(OV_SEL).forEach(addX)}catch(e){}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const ovs=[...document.querySelectorAll(OV_SEL)].filter(x=>x.parentNode===document.body);if(ovs.length){closeOverlay(ovs[ovs.length-1]);return}if($('#sheet').classList.contains('show'))closeSheet()});
+
+/* ================= شرح وفحص الكاميرا والمرفقات ================= */
+function envInfo(){const ua=navigator.userAgent,st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const inApp=/FBAN|FBAV|Instagram|Snapchat|Line\/|WhatsApp|Telegram|; wv\)/i.test(ua),mi=/MiuiBrowser|XiaoMi/i.test(ua),sam=/SamsungBrowser/i.test(ua),chrome=/Chrome\/\d+/.test(ua)&&!/Edg|OPR|SamsungBrowser|MiuiBrowser|wv\)/.test(ua);
+ const v=(ua.match(/Chrome\/(\d+)/)||[])[1];return{ua,st,inApp,mi,sam,chrome,v,secure:window.isSecureContext,gum:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),proto:location.protocol,android:/Android/i.test(ua),ios:/iPhone|iPad/i.test(ua)}}
+function camHelpHTML(){const E=envInfo();let o='';
+ if(E.inApp)o+=`<div class="cam-warn">⚠️ أنت فاتح التطبيق من داخل تطبيق ثاني (واتساب، فيسبوك، تليجرام…). هذا ما يسمح بالكاميرا ولا برفع الملفات.<br><b>الحل:</b> اضغط ⋮ فوق ← «فتح في Chrome»، أو انسخ الرابط والصقه بكروم.</div>`;
+ if(E.mi||E.sam)o+=`<div class="cam-warn">ℹ️ أنت تستخدم متصفح ${E.mi?'شاومي':'سامسونج'}. الأفضل تفتح التطبيق وتثبّته من <b>Google Chrome</b>.</div>`;
+ if(E.proto==='file:')o+=`<div class="cam-warn">⚠️ أنت فاتح الملف من الجهاز مباشرة. الكاميرا داخل التطبيق تحتاج تفتحه من الرابط.</div>`;
+ o+=`<ol class="cam-steps">
+ <li><b>اسمح للتطبيق بالكاميرا:</b> اضغط مطولاً على أيقونة التطبيق بالشاشة الرئيسية ← <b>معلومات التطبيق</b> (ⓘ) ← <b>الأذونات</b> ← <b>الكاميرا</b> ← <b>السماح أثناء استخدام التطبيق</b>.</li>
+ <li><b>من كروم:</b> افتح كروم ← ⋮ ← <b>الإعدادات</b> ← <b>إعدادات الموقع</b> ← <b>الكاميرا</b> ← فعّل «الكاميرا»، وإذا موقع <span dir="ltr">annassafaa67-dotcom.github.io</span> بقائمة «محظور» اضغط عليه ← <b>سماح</b>.</li>
+ <li><b>اسمح لكروم نفسه:</b> إعدادات الهاتف ← <b>التطبيقات</b> ← <b>Chrome</b> ← <b>الأذونات</b> ← <b>الكاميرا</b> ← <b>السماح</b>. ونفس الشي لـ «الصور والفيديو» أو «الملفات».</li>
+ <li>بهواتف شاومي: إعدادات ← <b>الخصوصية</b> ← <b>مدير الأذونات</b> ← <b>الكاميرا</b> ← Chrome ← <b>سماح</b>. وتأكد إن «حجب الكاميرا» مطفي من الشريط السريع.</li>
+ <li>سكّر التطبيق بالكامل وارجع افتحه، وجرّب من «🔍 فحص الكاميرا والمرفقات».</li></ol>`;
+ return o}
+function camHelp(){openSheet(`<h2>📷 تشغيل الكاميرا والمرفقات</h2>${camHelpHTML()}<button class="btn w" onclick="mediaDiag()">🔍 فحص الكاميرا والمرفقات</button>`)}
+let _dg=[];
+function dgLog(t){_dg.push(t);const b=$('#dgLog');if(b)b.innerHTML=_dg.map(x=>`<div>${x}</div>`).join('')}
+async function mediaDiag(){const E=envInfo();_dg=[];let perm='غير معروف';try{const p=await navigator.permissions.query({name:'camera'});perm={granted:'✅ مسموح',denied:'🚫 محظور',prompt:'❔ يسأل'}[p.state]||p.state}catch(e){}
+ let cams='غير معروف';try{const ds=await navigator.mediaDevices.enumerateDevices();cams=ds.filter(d=>d.kind==='videoinput').length+' كاميرا'}catch(e){}
+ const row=(a,b,ok)=>`<div class="srow" style="font-size:13px"><div>${a}</div><b style="color:${ok===false?'#ef4444':ok?'#10b981':'var(--text)'}">${b}</b></div>`;
+ openSheet(`<h2>🔍 فحص الكاميرا والمرفقات</h2>
+ ${row('المتصفح',E.inApp?'داخل تطبيق ثاني ⚠️':E.chrome?'Chrome '+(E.v||''):E.mi?'متصفح شاومي':E.sam?'متصفح سامسونج':'آخر',E.inApp?false:E.chrome?true:null)}
+ ${row('مثبّت كتطبيق',E.st?'نعم':'لا')}${row('اتصال آمن',E.secure?'نعم':'لا',E.secure)}${row('دعم الكاميرا داخل التطبيق',E.gum?'نعم':'لا',E.gum)}${row('صلاحية الكاميرا',perm,perm.includes('🚫')?false:perm.includes('✅')?true:null)}${row('الكاميرات',cams)}
+ <div class="row" style="flex-wrap:wrap;margin:12px 0"><button class="btn sm" onclick="dgCam()">📷 جرّب الكاميرا داخل التطبيق</button><button class="btn sm ghost" onclick="dgSys()">📸 جرّب كاميرا الهاتف</button><button class="btn sm ghost" onclick="dgGal()">🖼️ جرّب المعرض</button></div>
+ <div id="dgLog" class="dglog"><div class="muted">اضغط أي زر تجربة، والنتيجة تطلع هنا.</div></div>
+ <details style="margin-top:10px"><summary class="muted" style="font-size:13px">📖 خطوات السماح بالكاميرا</summary>${camHelpHTML()}</details>
+ <div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="dgSend()">💬 أرسل التقرير للمصمم</button><button class="btn ghost sm" onclick="closeSheet()">إغلاق</button></div>`);window._dgEnv={E,perm,cams}}
+async function dgCam(){dgLog('⏳ جاري فتح الكاميرا…');try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});const t=s.getVideoTracks()[0];dgLog('✅ الكاميرا اشتغلت: '+(t&&t.label||'كاميرا'));s.getTracks().forEach(x=>x.stop())}catch(e){dgLog('🚫 فشل: '+(e.name||'')+' — '+({NotAllowedError:'الصلاحية مرفوضة من الهاتف أو المتصفح',NotFoundError:'ما لكينا كاميرا',NotReadableError:'الكاميرا مستخدمة من تطبيق ثاني أو محجوبة من النظام',SecurityError:'المتصفح يمنعها',OverconstrainedError:'إعدادات الكاميرا غير مدعومة'}[e.name]||e.message||''))}}
+async function dgSys(){dgLog('⏳ فتح كاميرا الهاتف… صوّر واضغط ✓');const fs=await pickFile('image/*',1,false);dgLog(fs[0]?`✅ وصلت الصورة: ${(fs[0].size/1e6).toFixed(1)} ميغا · ${fs[0].type||'بدون نوع'}`:'⚠️ ما رجعت صورة (إذا صوّرت وضغطت ✓ ورجع فارغ، الهاتف يسكّر التطبيق بالخلفية لقلة الذاكرة)');if(fs[0])try{await compressImg(fs[0]);dgLog('✅ معالجة الصورة نجحت')}catch(e){dgLog('🚫 معالجة الصورة فشلت: '+(e.message||e))}}
+async function dgGal(){dgLog('⏳ فتح المعرض…');const fs=await pickFile('image/*,application/pdf',0,false);dgLog(fs[0]?`✅ وصل الملف: ${fs[0].name} · ${(fs[0].size/1e6).toFixed(1)} ميغا`:'⚠️ ما رجع ملف');if(fs[0])try{await IDB.put({id:'dgtest',data:'x'});await IDB.del('dgtest');dgLog('✅ الحفظ داخل التطبيق يشتغل')}catch(e){dgLog('🚫 الحفظ داخل التطبيق فشل: '+(e.message||e))}}
+function dgSend(){const x=window._dgEnv||{},E=x.E||envInfo();const t=`🔍 فحص الكاميرا — ${DS.app.name}\nالمتصفح: ${E.ua}\nمثبّت: ${E.st?'نعم':'لا'} · آمن: ${E.secure?'نعم':'لا'} · دعم: ${E.gum?'نعم':'لا'}\nالصلاحية: ${x.perm||''} · ${x.cams||''}\n${_dg.join('\n')}`;shareTo(t,DESIGNER.whatsapp)}
+{const _ps=PAGES.settings;PAGES.settings=()=>_ps()+`<div class="card srow" style="margin-top:12px"><div>📷 الكاميرا والمرفقات<small>شرح السماح بالكاميرا وفحص سبب أي مشكلة</small></div><button class="btn sm" onclick="mediaDiag()">🔍 فحص</button></div>`}
 </script>
 </body>
 </html>

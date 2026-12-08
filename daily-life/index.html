@@ -4855,14 +4855,16 @@ function mergeData(L,Rm){const newerR=(+Rm._u||0)>(+L._u||0),base=JSON.parse(JSO
 const dsUnlockedEver=()=>!!DS.pw;
 const FS_DEF={p:'cashier-exp',k:'AIzaSyConOxH1m1_3N_iO9w04VvCEFPxlRORz4Q'};
 const syncOn=()=>{const s=S().sync;return!!(s&&s.on&&s.code&&(s.provider!=='rtdb'||s.url))};
-const syncBase=()=>S().sync.url.replace(/\/+$/,'')+'/sync/'+encodeURIComponent(S().sync.code.trim());
+const RT_DEF='https://chef-bashar-org-default-rtdb.europe-west1.firebasedatabase.app/dailylife';
+const useRT=()=>{const s=S().sync;return s.provider==='rtdb'||!s.fsProject};
+const syncBase=()=>((S().sync.provider==='rtdb'&&S().sync.url)||RT_DEF).replace(/\/+$/,'')+'/sync/'+encodeURIComponent(S().sync.code.trim());
 const syncId=()=>'dl_'+S().sync.code.trim().replace(/[^A-Za-z0-9_-]/g,'');
 const fsUrl=id=>{const s=S().sync,p=s.fsProject||FS_DEF.p,k=s.fsKey||FS_DEF.k;return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(p)}/databases/(default)/documents/dl_sync/${id}?key=${encodeURIComponent(k)}`};
-async function remoteGet(name){if(S().sync.provider==='rtdb'){const r=await fetch(`${syncBase()}/${name}.json`);if(!r.ok)throw new Error('http '+r.status);const j=await r.json();return j&&j.json?{u:+j.u,json:j.json}:null}
+async function remoteGet(name){if(useRT()){const r=await fetch(`${syncBase()}/${name}.json`);if(!r.ok)throw new Error('http '+r.status);const j=await r.json();return j&&j.json?{u:+j.u,json:j.json}:null}
  const id=syncId()+'_'+name,r=await fetch(fsUrl(id));if(r.status===404)return null;if(!r.ok)throw new Error('http '+r.status);const j=await r.json(),f=j.fields||{};if(!f.u)return null;const n=+((f.n||{}).integerValue||1),parts=[(f.j0||{}).stringValue||''];
  for(let i=1;i<n;i++){const rr=await fetch(fsUrl(id+'_'+i));if(!rr.ok)throw new Error('chunk');const jj=await rr.json();parts.push(((jj.fields||{}).s||{}).stringValue||'')}
  return{u:+f.u.integerValue,json:parts.join('')}}
-async function remotePut(name,u,json){if(S().sync.provider==='rtdb'){const r=await fetch(`${syncBase()}/${name}.json`,{method:'PUT',body:JSON.stringify({u,dev:S().sync.device||'',json})});return r.ok}
+async function remotePut(name,u,json){if(useRT()){const r=await fetch(`${syncBase()}/${name}.json`,{method:'PUT',body:JSON.stringify({u,dev:S().sync.device||'',json})});return r.ok}
  const id=syncId()+'_'+name,CH=380000,parts=[];for(let i=0;i<json.length;i+=CH)parts.push(json.slice(i,i+CH));if(!parts.length)parts.push('');
  for(let i=1;i<parts.length;i++){const r=await fetch(fsUrl(id+'_'+i),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{s:{stringValue:parts[i]}}})});if(!r.ok)return false}
  const r=await fetch(fsUrl(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{u:{integerValue:String(u)},n:{integerValue:String(parts.length)},j0:{stringValue:parts[0]},dev:{stringValue:S().sync.device||''}}})});return r.ok}
@@ -4875,7 +4877,7 @@ async function syncNow(force){if(!syncOn()||_syncBusy)return;if(!force&&document
   else if(DS.pw&&(_syncDsDirty||!jd)){const u=DS._u||Date.now();DS._u=u;if(await remotePut('ds',u,JSON.stringify(DS)))_syncDsDirty=false}
   st.last=Date.now();st.err='';try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}_syncLastPull=Date.now();
   if(changed){applyTheme();if(!$('#sheet').classList.contains('show')&&!(document.activeElement&&document.activeElement.matches('input,textarea')))render();if(force)toast('🔄 تمت المزامنة')}else if(force){toast('✅ كل شي متزامن');if(page==='settings')render()}}
- catch(e){st.err=String(e.message||e);if(force)toast(/403/.test(st.err)?'⛔ قاعدة Firebase ترفض الوصول — أضف قاعدة dl_sync (شرح الربط)':'⚠️ تعذرت المزامنة — تحقق من الإنترنت')}finally{_syncBusy=false;_applying=false}}
+ catch(e){st.err=String(e.message||e);if(force)toast(/40[13]/.test(st.err)?'⛔ السيرفر يرفض الوصول — قاعدة dailylife غير مضافة في Firebase':'⚠️ تعذرت المزامنة — تحقق من الإنترنت')}finally{_syncBusy=false;_applying=false}}
 function newSyncCode(){return 'S'+cyrb(uid()+Math.random()).toString(36).toUpperCase()+cyrb(uid()+Date.now()).toString(36).toUpperCase()}
 function syncToggle(on){const s=S().sync;if(on&&!s.code)s.code=newSyncCode();s.on=on;save();render();if(on)syncNow(true)}
 function syncLink(){openForm({title:'🔗 ربط هذا الجهاز بجهازي الثاني',data:{code:''},fields:[{html:'<p class="hint" style="margin-bottom:10px">اكتب «رمز المزامنة» الموجود بجهازك الأول (من الإعدادات ← مزامنة أجهزتي). بعدها تنتقل كل بياناتك لهذا الجهاز وتبقى متزامنة.</p>'},{k:'code',l:'رمز المزامنة',req:1,ph:'S...'}],

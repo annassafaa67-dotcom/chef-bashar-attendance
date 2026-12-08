@@ -4875,7 +4875,7 @@ async function syncNow(force){if(!syncOn()||_syncBusy)return;if(!force&&document
   else if(DS.pw&&(_syncDsDirty||!jd)){const u=DS._u||Date.now();DS._u=u;if(await remotePut('ds',u,JSON.stringify(DS)))_syncDsDirty=false}
   st.last=Date.now();st.err='';try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}_syncLastPull=Date.now();
   if(changed){applyTheme();if(!$('#sheet').classList.contains('show')&&!(document.activeElement&&document.activeElement.matches('input,textarea')))render();if(force)toast('🔄 تمت المزامنة')}else if(force){toast('✅ كل شي متزامن');if(page==='settings')render()}}
- catch(e){st.err=String(e.message||e);if(force)toast('⚠️ تعذرت المزامنة — تحقق من الإنترنت')}finally{_syncBusy=false;_applying=false}}
+ catch(e){st.err=String(e.message||e);if(force)toast(/403/.test(st.err)?'⛔ قاعدة Firebase ترفض الوصول — أضف قاعدة dl_sync (شرح الربط)':'⚠️ تعذرت المزامنة — تحقق من الإنترنت')}finally{_syncBusy=false;_applying=false}}
 function newSyncCode(){return 'S'+cyrb(uid()+Math.random()).toString(36).toUpperCase()+cyrb(uid()+Date.now()).toString(36).toUpperCase()}
 function syncToggle(on){const s=S().sync;if(on&&!s.code)s.code=newSyncCode();s.on=on;save();render();if(on)syncNow(true)}
 function syncLink(){openForm({title:'🔗 ربط هذا الجهاز بجهازي الثاني',data:{code:''},fields:[{html:'<p class="hint" style="margin-bottom:10px">اكتب «رمز المزامنة» الموجود بجهازك الأول (من الإعدادات ← مزامنة أجهزتي). بعدها تنتقل كل بياناتك لهذا الجهاز وتبقى متزامنة.</p>'},{k:'code',l:'رمز المزامنة',req:1,ph:'S...'}],

@@ -667,6 +667,13 @@ body.kb #view{padding-bottom:45vh}
 #camOv .cam-bar .cam-shot:active{transform:scale(.92)}
 #camOv .cam-msg{position:absolute;left:20px;right:20px;top:45%;text-align:center;color:#fff;font-size:17px;line-height:1.8}
 #camOv.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:fadeIn .15s reverse}
+#camOv .cam-btns{display:flex;flex-direction:column;gap:10px;margin-top:16px;align-items:center}
+#camOv .cam-btns button{border:0;border-radius:16px;padding:13px 22px;font:inherit;font-size:16px;font-weight:700;min-width:240px;background:#fff2;color:#fff}
+#camOv .cam-btns .cam-sys{background:#fff;color:#111}
+#camOv .cam-howto{margin-top:14px;text-align:right;font-size:14px;line-height:1.9;background:#fff1;border-radius:14px;padding:12px 14px}
+#camOv .cam-msg{max-height:70vh;overflow:auto}
+#camOv.denied .cam-bar,#camOv.denied .cam-frame{display:none}
+#camOv.denied .cam-msg{top:90px;bottom:20px;display:flex;flex-direction:column;justify-content:center;max-height:none}
 </style>
 </head>
 <body>
@@ -5390,8 +5397,10 @@ function camCapture(title){return new Promise(async res=>{if(!camSupported())ret
  document.body.appendChild(el);const v=el.querySelector('video'),msg=el.querySelector('.cam-msg');let facing='environment',stream=null,done=false;
  const stop=()=>{try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}stream=null};
  const fin=r=>{if(done)return;done=true;window._camOpen=false;stop();el.remove();_cam=null;res(r)};_cam={fin};el._fin=fin;
- const start=async()=>{stop();msg.style.display='';msg.textContent='جاري فتح الكاميرا…';try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1440}},audio:false});v.srcObject=stream;await v.play().catch(()=>{});msg.style.display='none'}
-  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){msg.innerHTML='🚫 صلاحية الكاميرا مرفوضة<br><small>اسمح للتطبيق باستخدام الكاميرا من إعدادات المتصفح، أو اختر صورة من المعرض 🖼️</small>'}else fin('fallback')}};
+ const start=async()=>{stop();el.classList.remove('denied');msg.style.display='';msg.textContent='جاري فتح الكاميرا…';try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1440}},audio:false});v.srcObject=stream;await v.play().catch(()=>{});msg.style.display='none'}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||e.name==='NotReadableError')){el.classList.add('denied');msg.style.pointerEvents='auto';msg.innerHTML=`<div style="font-size:42px">📷</div><b>الكاميرا محجوبة عن التطبيق</b><div class="cam-btns"><button type="button" class="cam-sys">📸 افتح كاميرا الهاتف</button><button type="button" class="cam-retry">🔁 حاول مرة ثانية</button><button type="button" class="cam-help">❓ كيف أسمح بالكاميرا</button></div>`;
+   msg.querySelector('.cam-sys').onclick=async()=>{const fs=await pickFile('image/*',1,false);if(fs[0])fin(fs[0])};msg.querySelector('.cam-retry').onclick=()=>start();msg.querySelector('.cam-help').onclick=()=>{msg.querySelector('.cam-btns').insertAdjacentHTML('afterend',`<div class="cam-howto"><b>حتى تشتغل الكاميرا داخل التطبيق:</b><br>١. اضغط مطولاً على أيقونة التطبيق ← <b>معلومات التطبيق</b> ← <b>الأذونات</b> ← <b>الكاميرا</b> ← <b>السماح</b>.<br>٢. أو من كروم: ⋮ ← <b>الإعدادات</b> ← <b>إعدادات الموقع</b> ← <b>الكاميرا</b> ← اختر موقع التطبيق ← <b>سماح</b>.<br>٣. وتأكد إن كروم نفسه مسموح له بالكاميرا: إعدادات الهاتف ← التطبيقات ← Chrome ← الأذونات ← الكاميرا.</div>`);msg.querySelector('.cam-help').remove()}}
+  else fin('fallback')}};
  el.querySelector('.cam-x').onclick=()=>fin(null);
  el.querySelector('.cam-sw').onclick=()=>{facing=facing==='environment'?'user':'environment';start()};
  el.querySelector('.cam-g').onclick=async()=>{const fs=await pickFile('image/*',0,false);if(fs[0])fin(fs[0])};

@@ -595,6 +595,9 @@ html.hc .grow small,html.hc .hint{font-weight:600}
 .sc-h{display:flex;gap:12px;align-items:center;margin-bottom:10px}.sc-h span{font-size:26px;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--p1) 15%,transparent);flex:none}
 .sc-h b{display:block;font-size:15px}.sc-h small{color:var(--muted);font-size:12px}
 .sc-btns{display:flex;flex-wrap:wrap;gap:6px}.sc-btns .btn{flex:1 1 auto}
+.pr-time{cursor:pointer;position:relative;border-radius:14px;transition:background .2s}
+.pr-time:active{background:rgba(255,255,255,.12)}
+.pr-ed{font-style:normal;font-size:12px;position:absolute;top:2px;left:4px;opacity:.85}
 </style>
 </head>
 <body>
@@ -3433,7 +3436,7 @@ function prayerHours(date){const P=S().prayer,lat=+P.lat,lng=+P.lng,tz=+P.tz;con
  const asrT=(f,t)=>{const s=sunPos(jd+t);return ang(-rtd(Math.atan(1/(f+dtan(Math.abs(lat-s.decl))))),t)};
  const r={fajr:ang(+P.fajr,5/24,true),sunrise:ang(.833,6/24,true),dhuhr:mid(12/24),asr:asrT(+P.asr,13/24),maghrib:ang(.833,18/24),isha:ang(+P.isha,18/24)};
  for(const k in r)r[k]=r[k]+tz-lng/15+(+P.off[k]||0)/60;r.dhuhr+=1/60;return r}
-function ptDates(date){const h=prayerHours(date),b=new Date(date.getFullYear(),date.getMonth(),date.getDate()).getTime(),o={};for(const k in h)o[k]=new Date(b+Math.round(h[k]*60)*60000);return o}
+
 function nextPrayer(){const now=new Date(),t=ptDates(now);for(let i=0;i<P5.length;i++){const k=P5[i];if(t[k]>now){const prev=i?t[P5[i-1]]:ptDates(addDays(now,-1)).isha;return{key:k,name:PN[k],at:t[k],prog:(now-prev)/(t[k]-prev)}}}
  const tm=ptDates(addDays(now,1));return{key:'fajr',name:PN.fajr,at:tm.fajr,prog:(now-t.isha)/(tm.fajr-t.isha)}}
 
@@ -4353,13 +4356,13 @@ function pgPrayer(){const P=S().prayer,day=addDays(new Date(),prDay),t=ptDates(d
  </div><div class="pr-clock">${clockSVG()}<span class="pr-season">${se[0]}<br>${se[1]}</span></div></div>
  <div class="pr-date"><b>${day.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b><small>${hijri(day)}${isToday?'':' · <a onclick="prDay=0;render()">رجوع لليوم</a>'}</small></div>
  <div class="pr-list"><button class="pr-arrow r" onclick="prDay--;render()" aria-label="اليوم السابق"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="pr-arrow l" onclick="prDay++;render()" aria-label="اليوم التالي"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
- ${PR_ORDER.map((k,i)=>{const md=prMode(k),sm=k!=='sunrise'?silentFor(k,day):0,nm=isJumua(k,day)?'الجمعة':PN[k],on=k===nxK&&nxToday;return `<div class="pr-row ${on?'on':''}" style="--i:${i}">${k!=='sunrise'?`<button class="pr-chk ${pr[k]?'ok':''}" onclick="togglePrayedDay('${k}','${dkey(day)}',event)" title="صليت">${pr[k]?'✓':''}</button>`:'<span class="pr-chk ghost"></span>'}<span class="pr-name">${nm}${sm?` <small>🔕${sm}</small>`:''}</span><b class="pr-time">${pad2t(t[k])}</b><button class="pr-adh ${md}" onclick="cyclePrMode('${k}')" title="${ADH_NM[md]}">${ADH_IC[md]}</button></div>`}).join('')}</div>
+ ${PR_ORDER.map((k,i)=>{const md=prMode(k),sm=k!=='sunrise'?silentFor(k,day):0,nm=isJumua(k,day)?'الجمعة':PN[k],on=k===nxK&&nxToday;return `<div class="pr-row ${on?'on':''}" style="--i:${i}">${k!=='sunrise'?`<button class="pr-chk ${pr[k]?'ok':''}" onclick="togglePrayedDay('${k}','${dkey(day)}',event)" title="صليت">${pr[k]?'✓':''}</button>`:'<span class="pr-chk ghost"></span>'}<span class="pr-name">${nm}${sm?` <small>🔕${sm}</small>`:''}</span><b class="pr-time" onclick="editPrayerTime('${k}','${dkey(day)}')" title="اضغط للتعديل">${pad2t(t[k])}${((S().prayer.dayOv||{})[dkey(day)]||{})[k]?'<i class="pr-ed">✎</i>':''}</b><button class="pr-adh ${md}" onclick="cyclePrMode('${k}')" title="${ADH_NM[md]}">${ADH_IC[md]}</button></div>`}).join('')}</div>
  ${P.showFast!==false?`<div class="pr-fast" id="prFast">${isToday?`${st.fast.a} ${hhmm(st.fast.ms)} - مدة الصيام ${hhmm(st.fast.dur)}`:`مدة الصيام ${hhmm(t.maghrib-t.fajr)}`}</div>`:''}
  <div class="pr-quick">${[['🧭','القبلة',"go('qibla')",'qibla'],['📿','التسبيح',"azTab='tasbeeh';go('azkar')",'azkar'],['🤲','الأذكار',"azTab=new Date().getHours()<15?'sabah':'masa';go('azkar')",'azkar'],['📅','التقويم',"go('calendar')",'calendar'],['📖','الورد',"go('quran')",'quran']].filter(x=>S().sections[x[3]]).map(x=>`<button onclick="${x[2]}"><span>${x[0]}</span><small>${x[1]}</small></button>`).join('')}</div></div>`;
  const days=[...Array(7)].map((_,i)=>addDays(new Date(),i-6));const tot=days.reduce((s,d)=>s+Object.values(D.prayed[dkey(d)]||{}).filter(Boolean).length,0);
  o+=`<div class="sec"><h3>التزامك هذا الأسبوع</h3><span class="badge b-p">${tot} / 35</span></div><div class="card week">${days.map(d=>{const c=Object.values(D.prayed[dkey(d)]||{}).filter(Boolean).length;return `<div><span><i style="height:${c/5*100}%"></i></span>${d.toLocaleDateString(LOC,{weekday:'short'})}</div>`}).join('')}</div>`;
  o+=`<div class="row" style="margin-top:12px"><button class="btn ghost sm" onclick="prayerSettings()">⚙️ المواقيت والإقامة</button><button class="btn ghost sm" onclick="openSettings('silent')">🔕 الصامت</button></div>`;
- o+=`<p class="hint" style="margin-top:10px">اضغط أيقونة الصوت بجانب كل صلاة حتى تختار: صوت الأذان، تنبيه فقط، أو بدون. ودائرة اليمين تأشّر بيها إنك صليت.</p>`;
+ o+=`<p class="hint" style="margin-top:10px">اضغط على أي وقت حتى تعدّله (لهذا اليوم أو لكل الأيام). أيقونة الصوت تختار بيها: صوت الأذان، تنبيه فقط، أو بدون. ودائرة اليمين تأشّر بيها إنك صليت.${S().prayer.manualOn?' · 📝 المواقيت يدوية ثابتة':''}</p>`;
  return o}
 function togglePrayedDay(k,day,e){D.prayed[day]=D.prayed[day]||{};D.prayed[day][k]=!D.prayed[day][k];if(D.prayed[day][k]&&e)burst(e);save();render()}
 function geoFill(){if(!navigator.geolocation)return toast('الموقع غير مدعوم');toast('📍 جاري تحديد موقعك...');navigator.geolocation.getCurrentPosition(p=>{$('#f_lat').value=p.coords.latitude.toFixed(4);$('#f_lng').value=p.coords.longitude.toFixed(4);$('#f_city').value='موقعي';toast('✅ تم تحديد الموقع')},()=>toast('⚠️ تعذر تحديد الموقع — اختر المدينة من القائمة'),{timeout:12000})}
@@ -4376,6 +4379,7 @@ function prayerSettings(){const P=S().prayer,iq=P.iq||{};openForm({title:'⚙️
  {k:'notify',l:'تنبيهات الأذان',type:'seg',opts:[[1,'🔔 مفعّلة'],[0,'🔕 متوقفة']]},
  {k:'style',l:'شكل صفحة الصلاة',type:'seg',opts:[['green','🟢 إسلامي أخضر'],['theme','🎨 ألوان التطبيق']]},
  {k:'fast',l:'سطر الإفطار ومدة الصيام',type:'seg',opts:[[1,'إظهار'],[0,'إخفاء']]},
+ {html:`<button type="button" class="btn sm ghost w" style="margin-bottom:12px" onclick="closeSheet(true);setTimeout(manualTimesForm,250)">📝 مواقيت يدوية ثابتة ${S().prayer.manualOn?'(مفعّلة)':''}</button>`},
  {html:`<div class="card" style="box-shadow:none;background:var(--card2);margin-bottom:12px"><b>🎵 صوت الأذان</b><p class="hint">${P.adhanName?'المختار: '+esc(P.adhanName):'اختر ملف صوت أذان من جهازك (mp3) — يشتغل وقت الأذان والتطبيق مفتوح.'}</p><div class="row"><button type="button" class="btn sm" onclick="pickAdhan()">اختيار ملف</button>${P.adhanName?'<button type="button" class="btn sm ghost" onclick="testAdhan()">▶️ تجربة</button><button type="button" class="btn sm ghost" onclick="delAdhan()">حذف</button>':''}</div></div>`}],
  onSave:v=>{Object.assign(P,{city:v.city||'بعقوبة',lat:+v.lat,lng:+v.lng,tz:+v.tz,fajr:+v.fajr,isha:+v.isha,asr:+v.asr,notify:v.notify==1,style:v.style,showFast:v.fast==1});Object.keys(PN).forEach(k=>P.off[k]=+v['o_'+k]||0);P.iq={};P5.forEach(k=>P.iq[k]=Math.max(0,+v['i_'+k]||0));S().hijriOff=+v.hoff||0;if(P.notify)askNotify();save();pushAndroid();render();toast('🕌 تم حفظ المواقيت')}})}
 let adhanAudio=null;
@@ -4967,6 +4971,31 @@ function shareApp(){if(isClientCopy()){const id=CFG.client.id;openSheet(`<h2>�
  <div class="share-card"><div class="sc-h"><span>🔗</span><div><b>نسخة لجهازي ويّا بياناتي</b><small>لجهازك الثاني فقط — يربطه ويجيب كل بياناتك</small></div></div>
   <div class="sc-btns">${syncOn()?`<button class="btn sm" style="background:#25d366;box-shadow:none" onclick="shareTo('🔗 رابط ربط جهازي بتطبيق ${esc(DS.app.name)} (خاص — لا ترسله لأحد):\\n'+linkURL(),$('#shPh').value)">واتساب</button><button class="btn sm ghost" onclick="showQRof(linkURL(),'🔗 صوّر بهاتفك')">QR</button><button class="btn sm ghost" onclick="copyTxt(linkURL())">📋 الرابط</button>`:`<button class="btn sm" onclick="closeSheet(true);startLink()">🔗 فعّل المزامنة أولاً</button>`}</div><p class="hint" style="margin-top:6px">⚠️ هذا الرابط بيه رمزك السري، ترسله لنفسك بس.</p></div>
  <p class="hint">النسخة الجديدة تبدأ فارغة لصاحبها${DS.pw?'، ولوحة المصمم بيها محمية بكلمة سرك':''}. لنسخ العملاء بترخيص وتفعيل استخدم لوحة المصمم.</p>`)}
+/* ================= تعديل أوقات الصلاة مباشرة ================= */
+const DEF_OFF={fajr:1,sunrise:-1,dhuhr:5,asr:4,maghrib:3,isha:-1};
+const hm2min=s=>{const[a,b]=String(s||'0:0').split(':').map(Number);return a*60+b};
+const min2hm=m=>{m=((m%1440)+1440)%1440;return `${pad(Math.floor(m/60))}:${pad(m%60)}`};
+const d2hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function ptDates(date){const P=S().prayer,dk=dkey(date),b=new Date(date.getFullYear(),date.getMonth(),date.getDate()).getTime(),o={};
+ if(P.manualOn&&P.manual){for(const k of PR_ORDER)o[k]=new Date(b+hm2min(P.manual[k]||'00:00')*60000)}
+ else{const h=prayerHours(date);for(const k in h)o[k]=new Date(b+Math.round(h[k]*60)*60000)}
+ const ov=(P.dayOv||{})[dk];if(ov)for(const k in ov)if(ov[k])o[k]=new Date(b+hm2min(ov[k])*60000);return o}
+function editPrayerTime(k,dk){const P=S().prayer,day=parseK(dk),t=ptDates(day),cur=d2hm(t[k]),hasDay=!!((P.dayOv||{})[dk]||{})[k];
+ openForm({title:`🕐 تعديل وقت ${PN[k]}`,data:{time:cur,scope:hasDay?'day':'always'},fields:[
+  {k:'time',l:`الوقت (${day.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'})})`,type:'time'},
+  {html:`<div class="calcrow" style="margin:-4px 0 12px">${[-5,-1,1,5].map(n=>`<button type="button" onclick="const e=$('#f_time');e.value=min2hm(hm2min(e.value)+(${n}))">${n>0?'+':'−'}${Math.abs(n)}</button>`).join('')}</div><p class="hint" style="margin:-6px 0 10px;text-align:center">الأزرار تقدّم أو تأخّر الوقت بالدقائق</p>`},
+  {k:'scope',l:'يطبّق على',type:'seg',opts:[['always','📅 كل الأيام'],['day','هذا اليوم فقط']]},
+  {html:`<p class="hint" style="margin-bottom:10px">«كل الأيام» يزيد أو ينقص نفس الفرق بالدقائق على كل الأيام، فيبقى الوقت يتغيّر ويّا الفصول. «هذا اليوم فقط» يثبّت الوقت لهذا التاريخ بس.</p><button type="button" class="btn sm ghost w" onclick="resetPrayerTime('${k}','${dk}')">↺ إرجاع الوقت المحسوب</button>`}],
+ onSave:v=>{if(!v.time)return toast('اختار الوقت'),false;const P2=S().prayer;
+  if(v.scope==='day'){P2.dayOv=P2.dayOv||{};P2.dayOv[dk]={...(P2.dayOv[dk]||{}),[k]:v.time}}
+  else{if(P2.manualOn){P2.manual[k]=v.time}else{if(P2.dayOv&&P2.dayOv[dk])delete P2.dayOv[dk][k];const base=d2hm(ptDates(day)[k]);let delta=hm2min(v.time)-hm2min(base);if(delta>720)delta-=1440;if(delta<-720)delta+=1440;P2.off[k]=(+P2.off[k]||0)+delta}}
+  pruneDayOv();save();pushAndroid();render();toast(`🕐 تم تعديل وقت ${PN[k]} إلى ${fmtHM(v.time)}`)}})}
+function resetPrayerTime(k,dk){const P=S().prayer;if(P.dayOv&&P.dayOv[dk])delete P.dayOv[dk][k];if(!P.manualOn)P.off[k]=DEF_OFF[k];pruneDayOv();save();pushAndroid();closeSheet();render();toast(`↺ رجع وقت ${PN[k]} للحساب`)}
+function pruneDayOv(){const P=S().prayer,lim=dkey(addDays(new Date(),-3));for(const d in (P.dayOv||{}))if(d<lim||!Object.values(P.dayOv[d]).some(Boolean))delete P.dayOv[d]}
+function manualTimesForm(){const P=S().prayer,t=ptDates(new Date());openForm({title:'📝 مواقيت يدوية ثابتة',data:{on:P.manualOn?1:0,...Object.fromEntries(PR_ORDER.map(k=>['m_'+k,(P.manual||{})[k]||d2hm(t[k])]))},fields:[
+ {html:'<p class="hint" style="margin-bottom:10px">إذا جامعكم يعتمد مواقيت ثابتة، اكتبها هنا وتستخدم لكل الأيام بدل الحساب الفلكي. تكدر ترجع للحساب بأي وقت.</p>'},
+ {k:'on',l:'طريقة المواقيت',type:'seg',opts:[[0,'🧭 حساب تلقائي'],[1,'📝 يدوية ثابتة']]},...PR_ORDER.map(k=>({k:'m_'+k,l:PN[k],type:'time',half:1}))],
+ onSave:v=>{const P2=S().prayer;P2.manualOn=v.on==1;P2.manual=Object.fromEntries(PR_ORDER.map(k=>[k,v['m_'+k]||'00:00']));save();pushAndroid();render();toast(P2.manualOn?'📝 صارت المواقيت يدوية':'🧭 رجعت للحساب التلقائي')}})}
 let _syncT=null;function syncSoon(){clearTimeout(_syncT);_syncT=setTimeout(()=>syncNow(),2500)}
 setInterval(()=>{if(syncOn()&&(_syncDirty||_syncDsDirty||Date.now()-_syncLastPull>20000))syncNow()},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncOn())syncNow()});

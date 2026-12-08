@@ -656,6 +656,17 @@ body.kb #view{padding-bottom:45vh}
 .dose.on{background:color-mix(in srgb,#10b981 14%,var(--card));border-color:#10b98155}.dose.on i{background:#10b981;border-color:#10b981;color:#fff}.dose.on span{text-decoration:line-through}
 .habit.hoff{opacity:.62}.days7 button.off{opacity:.3}
 .note .natt{display:inline-block;margin-top:4px;font-size:12px;opacity:.75}
+#camOv{position:fixed;inset:0;z-index:500;background:#000;display:flex;flex-direction:column;animation:fadeIn .2s}
+#camOv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#camOv .cam-top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:linear-gradient(#000a,transparent);color:#fff;font-size:17px}
+#camOv .cam-x{width:42px;height:42px;border-radius:50%;border:0;background:#fff3;color:#fff;font-size:18px}
+#camOv .cam-frame{position:relative;flex:1;margin:20px 26px;border:2px dashed #fff8;border-radius:22px;pointer-events:none}
+#camOv .cam-bar{position:relative;display:flex;justify-content:space-around;align-items:center;padding:18px 10px calc(26px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c)}
+#camOv .cam-bar button{border:0;background:#fff3;color:#fff;width:54px;height:54px;border-radius:50%;font-size:22px}
+#camOv .cam-bar .cam-shot{width:78px;height:78px;background:#fff;box-shadow:0 0 0 6px #fff5}
+#camOv .cam-bar .cam-shot:active{transform:scale(.92)}
+#camOv .cam-msg{position:absolute;left:20px;right:20px;top:45%;text-align:center;color:#fff;font-size:17px;line-height:1.8}
+#camOv.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:fadeIn .15s reverse}
 </style>
 </head>
 <body>
@@ -4162,7 +4173,7 @@ function checkAlerts(){const now=new Date(),nt=+now,today=dkey(now),F=D.fired,s=
 
 /* ================= التنقل والتشغيل ================= */
 function go(p,push=true){stopCompass();closeSheet(true);if(push&&p!==page)history.pushState({p},'');page=p;render();window.scrollTo({top:0})}
-window.addEventListener('popstate',e=>{const v=$('.viewer');if(v){v.remove();return}if($('#rpOv')){closeReport(true);return}if($('#sheet').classList.contains('show')){closeSheet(true);history.pushState({p:page},'');return}stopCompass();page=(e.state&&e.state.p)||'home';render()});
+window.addEventListener('popstate',e=>{if(window._camOpen){window._camOpen=false;const o=document.getElementById('camOv');if(o&&o._fin)o._fin(null);return}const v=$('.viewer');if(v){v.remove();return}if($('#rpOv')){closeReport(true);return}if($('#sheet').classList.contains('show')){closeSheet(true);history.pushState({p:page},'');return}stopCompass();page=(e.state&&e.state.p)||'home';render()});
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}const L=S().lock;if(L.on&&L.pin&&hiddenAt&&Date.now()-hiddenAt>=(+L.after||0)*1000)showLock();checkAlerts();if(!$('#rpOv')&&!$('#sheet').classList.contains('show'))render()});
 const PAGES={home:pgHome,tasks:pgTasks,money:pgMoney,debts:pgDebts,prayer:pgPrayer,habits:pgHabits,azkar:pgAzkar,notes:pgNotes,quran:pgQuran,qibla:pgQibla,stats:pgStats,reports:pgReports,tools:pgTools,more:pgMore,settings:pgSettings};
@@ -5353,6 +5364,50 @@ function v7Alerts(){try{const now=new Date(),nt=+now,t=dkey(now),F=D.fired||(D.f
  if(s.sections.goals&&now.getHours()>=9)D.goals.forEach(g=>{const P=goalPlan(g);if(!P||g.done||!P.next||g.inst.rem===false)return;const nx=P.next;if(nx.date===t)fire(`gi_${g.id}_${nx.i}_${t}`,`🐷 دفعة «${g.name}»`,`الدفعة ${nx.i+1} من ${P.n}: ${fmt(nx.amount,g.cur)} — اليوم`);else if(nx.date<t)fire(`gl_${g.id}_${nx.i}_${t}`,`🐷 دفعة متأخرة «${g.name}»`,`الدفعة ${nx.i+1}: ${fmt(nx.amount,g.cur)} من ${fmtD(nx.date)}`)});
  if(ch)save()}catch(e){}}
 setInterval(v7Alerts,30000);setTimeout(v7Alerts,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(v7Alerts,800)});
+
+/* ================= المرفقات والكاميرا — نسخة متينة ================= */
+function pickFile(accept,cam,multiple){return new Promise(res=>{const old=document.getElementById('dlPick');if(old)old.remove();const i=document.createElement('input');i.id='dlPick';i.type='file';i.accept=accept;if(cam)i.setAttribute('capture','environment');if(multiple)i.multiple=true;
+ i.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(i);window._pickKeep=i;
+ i.addEventListener('change',()=>{const fs=[...(i.files||[])];res(fs);setTimeout(()=>{if(i.parentNode)i.remove()},3000)});
+ i.addEventListener('cancel',()=>{setTimeout(()=>{if(!(i.files&&i.files.length)){res([]);if(i.parentNode)i.remove()}},1500)});
+ try{if(i.showPicker)i.showPicker();else i.click()}catch(e){i.click()}})}
+async function loadImg(f){try{if(window.createImageBitmap)return await createImageBitmap(f)}catch(e){}const u=URL.createObjectURL(f);try{return await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('الصورة غير مدعومة'));im.src=u})}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}}
+async function compressImg(f,max=1600,q=.78,type='image/jpeg'){const img=await loadImg(f),w=img.width,h=img.height;if(!w||!h)throw new Error('الصورة فارغة');
+ const sc=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const x=c.getContext('2d');if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(img,0,0,c.width,c.height);try{img.close&&img.close()}catch(e){}return c.toDataURL(type,q)}
+async function addAttFile(f){if(!f)return;const big=f.size>1.5e6;if(big)busy('📥 جاري تجهيز الصورة...');
+ try{let data,type=f.type||'';const nm=(f.name||'').toLowerCase();
+  if(type.startsWith('image/')||/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/.test(nm)){data=await compressImg(f);type='image/jpeg'}
+  else if(type==='application/pdf'||nm.endsWith('.pdf')){if(f.size>8e6){unbusy();return toast('⚠️ ملف PDF أكبر من 8 ميغا')}data=await readDataURL(f);type='application/pdf'}
+  else{unbusy();return toast('نوع الملف غير مدعوم — صور أو PDF فقط')}
+  const id=uid();await IDB.put({id,name:f.name||'صورة.jpg',type,data,at:Date.now()});formAtts.push(id);unbusy();drawAtts();toast('📎 تمت إضافة المرفق')}
+ catch(e){unbusy();toast('⚠️ تعذر إضافة المرفق: '+(e&&e.message||e||'خطأ غير معروف'))}}
+/* كاميرا داخل التطبيق (ما يطلع للتطبيق الخارجي، فما تضيع الصورة) */
+var _cam=null;
+function camSupported(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.isSecureContext)}
+function camCapture(title){return new Promise(async res=>{if(!camSupported())return res('fallback');const el=document.createElement('div');el.id='camOv';
+ el.innerHTML=`<video playsinline autoplay muted></video><div class="cam-top"><b>${esc(title||'📷 الكاميرا')}</b><button class="cam-x" type="button">✕</button></div><div class="cam-frame"></div>
+ <div class="cam-bar"><button type="button" class="cam-g" title="من المعرض">🖼️</button><button type="button" class="cam-shot" aria-label="التقاط"></button><button type="button" class="cam-sw" title="تبديل الكاميرا">🔄</button></div><div class="cam-msg">جاري فتح الكاميرا…</div>`;
+ document.body.appendChild(el);const v=el.querySelector('video'),msg=el.querySelector('.cam-msg');let facing='environment',stream=null,done=false;
+ const stop=()=>{try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}stream=null};
+ const fin=r=>{if(done)return;done=true;window._camOpen=false;stop();el.remove();_cam=null;res(r)};_cam={fin};el._fin=fin;
+ const start=async()=>{stop();msg.style.display='';msg.textContent='جاري فتح الكاميرا…';try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1440}},audio:false});v.srcObject=stream;await v.play().catch(()=>{});msg.style.display='none'}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){msg.innerHTML='🚫 صلاحية الكاميرا مرفوضة<br><small>اسمح للتطبيق باستخدام الكاميرا من إعدادات المتصفح، أو اختر صورة من المعرض 🖼️</small>'}else fin('fallback')}};
+ el.querySelector('.cam-x').onclick=()=>fin(null);
+ el.querySelector('.cam-sw').onclick=()=>{facing=facing==='environment'?'user':'environment';start()};
+ el.querySelector('.cam-g').onclick=async()=>{const fs=await pickFile('image/*',0,false);if(fs[0])fin(fs[0])};
+ el.querySelector('.cam-shot').onclick=()=>{if(!stream||!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);el.classList.add('flash');vib(30);
+  c.toBlob(b=>{if(!b)return toast('⚠️ تعذر التقاط الصورة');fin(new File([b],'صورة_'+Date.now()+'.jpg',{type:'image/jpeg'}))},'image/jpeg',.9)};
+ history.pushState({p:page,cam:1},'');window._camOpen=true;await start()})}
+
+async function getPhoto(cam,title){if(cam){const r=await camCapture(title);if(r==='fallback'){const fs=await pickFile('image/*',1,false);return fs[0]||null}return r}const fs=await pickFile('image/*',0,false);return fs[0]||null}
+async function attPick(cam){if(!featGate('attach'))return;if(cam){const f=await getPhoto(1,'📷 صوّر المرفق');if(f)await addAttFile(f);return}
+ const fs=await pickFile('image/*,application/pdf',0,true);if(!fs.length)return;for(const f of fs)await addAttFile(f)}
+async function ocrInvoice(cam){if(cam===undefined)cam=1;const f=await getPhoto(cam,'🧾 صوّر الفاتورة بوضوح');if(!f)return;await addAttFile(f);let url;try{url=await compressImg(f,2000,.9)}catch(e){return toast('⚠️ تعذر قراءة الصورة')}busy('🧾 جاري قراءة الفاتورة... (أول مرة يحتاج إنترنت)');
+ try{if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');const r=await Tesseract.recognize(url,'ara+eng');unbusy();const amt=extractTotal(r.data.text||'');
+  if(amt){const el=$('#f_amount');if(el){el.value=amt.toLocaleString('en-US');el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}toast(`🧾 المبلغ المقروء: ${amt.toLocaleString('en-US')} — تأكد منه`)}else toast('⚠️ ما كدرت أقرأ المبلغ بوضوح — اكتبه بإيدك، والصورة انحفظت كمرفق')}
+ catch(e){unbusy();toast('⚠️ القراءة تحتاج إنترنت أول مرة — الصورة انحفظت كمرفق')}}
+/* كل حقول رفع الملفات بالتطبيق (الشعار، صوت الأذان، الاستيراد…) تنربط بالصفحة قبل الفتح */
+(()=>{const oc=HTMLInputElement.prototype.click;HTMLInputElement.prototype.click=function(){if(this.type==='file'&&!this.isConnected){this.style.cssText+=';position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(this);this.addEventListener('change',()=>setTimeout(()=>{if(this.parentNode)this.remove()},3000),{once:true})}return oc.call(this)}})();
 </script>
 </body>
 </html>

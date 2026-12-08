@@ -1,0 +1,24 @@
+{
+  "name": "الحياة اليومية",
+  "short_name": "حياتي",
+  "description": "المهام والفلوس والصلاة والعادات بتطبيق واحد",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a12",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "مصروف جديد", "short_name": "مصروف", "url": "./?a=out", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "مهمة جديدة", "short_name": "مهمة", "url": "./?a=task", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "إدخال بالصوت", "short_name": "بالصوت", "url": "./?a=voice", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "مواقيت الصلاة", "short_name": "الصلاة", "url": "./?a=prayer", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
+  ]
+}

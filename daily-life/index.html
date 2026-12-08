@@ -642,6 +642,20 @@ html{color-scheme:light}html[data-mode=dark]{color-scheme:dark}
 #adhOv .adh-stop{background:#fff;color:#111;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #adhOv .adh-close{background:rgba(255,255,255,.14);color:#fff}
 #adhOv .adh-hint{margin-top:12px;font-size:12px;opacity:.65;line-height:1.8}
+body.kb .sheet{padding-bottom:calc(45vh + env(safe-area-inset-bottom))}
+body.kb #view{padding-bottom:45vh}
+.hdays{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.hdays button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:12px;padding:10px 0;font:inherit;font-size:13px;font-weight:700}
+.hdays button.on{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;border-color:transparent}
+.hrem{display:grid;grid-template-columns:110px 1fr 40px;gap:6px;margin-bottom:6px;align-items:center}
+.hrem .inp{padding:10px}.hrem .icobtn{width:40px;height:40px}
+.doses{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.dose{flex:1 1 140px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:8px 10px;font:inherit;text-align:right;transition:.2s}
+.dose b{font-size:13px;direction:ltr;white-space:nowrap}.dose span{flex:1;font-size:12px;color:var(--muted)}
+.dose i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:800}
+.dose.on{background:color-mix(in srgb,#10b981 14%,var(--card));border-color:#10b98155}.dose.on i{background:#10b981;border-color:#10b981;color:#fff}.dose.on span{text-decoration:line-through}
+.habit.hoff{opacity:.62}.days7 button.off{opacity:.3}
+.note .natt{display:inline-block;margin-top:4px;font-size:12px;opacity:.75}
 </style>
 </head>
 <body>
@@ -3590,8 +3604,8 @@ let nQuery='';
 function pgNotes(){const q=nQuery.trim(),L=D.notes.filter(n=>!q||(n.title+' '+n.body).includes(q)).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||b.updated-a.updated);
  let o=`<div class="search">${ico('search')}<input placeholder="ابحث في الملاحظات..." value="${esc(nQuery)}" oninput="nQuery=this.value;clearTimeout(window._sn);window._sn=setTimeout(()=>{render();const e=document.querySelector('.search input');e.focus();e.setSelectionRange(e.value.length,e.value.length)},350)"></div>`;
  if(!L.length)return o+`<div class="card empty"><div>📝</div>${q?'لا توجد نتائج':'اكتب أول ملاحظة'}<br><br>${q?'':'<button class="btn sm" onclick="editNote()">+ ملاحظة</button>'}</div>`;
- return o+`<div class="notes stagger">${L.map((n,i)=>`<div class="note" style="--i:${i};background:color-mix(in srgb,${n.color||NOTE_COLORS[0]} 16%,var(--card))" onclick="editNote('${n.id}')"><b>${n.pinned?'📌 ':''}${esc(n.title||'بدون عنوان')}</b><p>${esc(n.body)}</p><small>${dateLabel(dkey(new Date(n.updated)))}</small></div>`).join('')}</div>`}
-function editNote(id){const n=id?D.notes.find(x=>x.id===id):null;openForm({title:n?'تعديل الملاحظة':'ملاحظة جديدة',data:n?{...n,pinned:n.pinned?1:0}:{color:NOTE_COLORS[0],pinned:0},fields:[{k:'title',l:'العنوان'},{k:'body',l:'المحتوى',type:'textarea'},{k:'color',l:'اللون',type:'color',opts:NOTE_COLORS},{k:'pinned',l:'تثبيت في الأعلى',type:'seg',opts:[[0,'عادي'],[1,'📌 مثبتة']]}],
+ return o+`<div class="notes stagger">${L.map((n,i)=>`<div class="note" style="--i:${i};background:color-mix(in srgb,${n.color||NOTE_COLORS[0]} 16%,var(--card))" onclick="editNote('${n.id}')"><b>${n.pinned?'📌 ':''}${esc(n.title||'بدون عنوان')}</b><p>${esc(n.body)}</p>${(n.att||[]).length?`<span class="natt">📎 ${n.att.length} مرفق</span><br>`:''}<small>${dateLabel(dkey(new Date(n.updated)))}</small></div>`).join('')}</div>`}
+function editNote(id){const n=id?D.notes.find(x=>x.id===id):null;openForm({title:n?'تعديل الملاحظة':'ملاحظة جديدة',data:n?{...n,pinned:n.pinned?1:0}:{color:NOTE_COLORS[0],pinned:0},fields:[{k:'title',l:'العنوان'},{k:'body',l:'المحتوى',type:'textarea'},{k:'att',l:'المرفقات (صور، ملفات PDF)',type:'att'},{k:'color',l:'اللون',type:'color',opts:NOTE_COLORS},{k:'pinned',l:'تثبيت في الأعلى',type:'seg',opts:[[0,'عادي'],[1,'📌 مثبتة']]}],
  onSave:v=>{if(!v.title&&!v.body)return toast('اكتب شيئاً أولاً'),false;v.pinned=v.pinned==1;v.updated=Date.now();if(n)Object.assign(n,v);else D.notes.push({id:uid(),...v});save();render();toast('📝 تم الحفظ')},
  extra:n?`<button class="btn ghost w" style="margin-top:10px" onclick="shareText(${JSON.stringify((n.title?n.title+'\n':'')+n.body).replace(/"/g,'&quot;')})">↗️ مشاركة</button>`:'',
  onDelete:n&&(()=>withUndo('🗑️ تم حذف الملاحظة',()=>D.notes=D.notes.filter(x=>x.id!==id)))})}
@@ -3804,7 +3818,7 @@ function editMoney(id,type='out',pre){const m=id?D.money.find(x=>x.id===id):null
   {k:'repeat',l:'التكرار',type:'select',half:1,opts:[['','مرة واحدة'],['monthly','🔁 شهرياً']],show:!m},
   {k:'note',l:'البيان / ملاحظة',ph:'مثلاً: غداء مع الأصدقاء',show:F.moneyNote},
   {k:'shared',l:'👨‍👩‍👧 مشاركة مع العائلة',type:'seg',opts:[[0,'لا'],[1,'نعم']],show:!!famOn()},
-  {k:'att',l:'المرفقات (فاتورة، وصل، صورة)',type:'att',show:F.moneyAtt},{html:'<button type="button" class="btn sm ghost w" style="margin:-4px 0 12px" onclick="ocrInvoice()">🧾 صوّر الفاتورة واقرأ المبلغ تلقائياً</button>'}],
+  {k:'att',l:'المرفقات (فاتورة، وصل، صورة)',type:'att',show:F.moneyAtt},{html:OCR_BTN}],
  onSeg:(k,v)=>{if(k==='type'){const s=$('#f_cat');if(s)s.innerHTML=catOpts(v).map(o=>`<option>${esc(o[0])}</option>`).join('');$('#sheet h2').textContent=m?'تعديل العملية':(v==='in'?'وارد جديد':'مصروف جديد')}},
  onSave:v=>{if(!(v.amount>0))return toast('أدخل المبلغ'),false;v.cur=v.cur||'IQD';v.date=v.date||dkey();if(v.shared!==undefined)v.shared=v.shared==1;const rep=v.repeat;delete v.repeat;if(!v.att)v.att=m?m.att||[]:[];
   if(m){(m.att||[]).filter(x=>!v.att.includes(x)).forEach(x=>IDB.del(x).catch(()=>{}));Object.assign(m,v)}
@@ -3821,7 +3835,7 @@ function editDebt(id,dir,pre){const d=id?D.debts.find(x=>x.id===id):null,F=S().f
   {k:'amount',l:'المبلغ الكلي',type:'money',req:1},{k:'cur',l:'العملة',type:'seg',opts:[['IQD','دينار'],['USD','دولار']],show:S().usd},
   {k:'date',l:'تاريخ الدين',type:'date',half:1},{k:'due',l:'موعد السداد',type:'date',half:1,show:F.debtDue},
   {k:'link',l:'تسجيل المبلغ في المالية؟ (مصروف إذا أعطيت، وارد إذا أخذت)',type:'seg',opts:[[0,'لا'],[1,'نعم']],show:!d},
-  {k:'note',l:'ملاحظة',type:'textarea',show:F.debtNote}],
+  {k:'note',l:'ملاحظة',type:'textarea',show:F.debtNote},{k:'att',l:'المرفقات (وصل، صورة، ورقة الدين)',type:'att'},{html:OCR_BTN}],
  onSave:v=>{if(!(v.amount>0))return toast('أدخل المبلغ'),false;v.cur=v.cur||'IQD';const link=v.link==1;delete v.link;
   if(d){Object.assign(d,v);d.closed=false}else{const nd={id:uid(),payments:[],closed:false,created:Date.now(),...v};D.debts.push(nd);
    if(link)D.money.push({id:uid(),created:Date.now(),type:v.dir==='me'?'out':'in',amount:v.amount,cur:v.cur,cat:'🤝 ديون',note:(v.dir==='me'?'دين أعطيته لـ ':'دين أخذته من ')+v.person,date:v.date||dkey(),debtOpen:nd.id,att:[]})}
@@ -3831,7 +3845,7 @@ function debtDetail(id){const d=D.debts.find(x=>x.id===id);if(!d)return;
  const msg=encodeURIComponent(`مرحباً ${d.person}، تذكير لطيف بخصوص المبلغ المتبقي ${fmt(rem(d),d.cur)}${d.due?' والمستحق بتاريخ '+d.due:''}. شكراً لك 🌹`);
  openSheet(`<h2>${d.dir==='me'?'📥 لك عند':'📤 عليك لـ'} ${esc(d.person)}</h2>
  <div class="hero" style="margin-bottom:12px"><small>المتبقي</small><h1>${fmt(rem(d),d.cur)}</h1><div class="mini"><div><small>المبلغ الكلي</small><b>${fmt(+d.amount,d.cur)}</b></div><div><small>المدفوع</small><b>${fmt(paid(d),d.cur)}</b></div></div></div>
- ${d.note?`<p class="hint" style="margin-bottom:10px">📝 ${esc(d.note)}</p>`:''}
+ ${d.note?`<p class="hint" style="margin-bottom:10px">📝 ${esc(d.note)}</p>`:''}${attThumbs(d.att)}
  <div class="sec" style="margin-top:4px"><h3>التسديدات</h3>${!isClosed(d)?`<button class="link" onclick="addPayment('${id}')">+ تسديد</button>`:''}</div>
  <div class="list">${(d.payments||[]).length?d.payments.slice().reverse().map(p=>`<div class="card item"><div class="grow"><b class="amt pos">${fmt(+p.amount,d.cur)}</b><small>${dateLabel(p.date)}${p.note?' · '+esc(p.note):''}${D.money.some(m=>m.debtPay===p.id)?' · 💰 مسجل بالمالية':''}</small></div><button class="link" style="color:#ef4444" onclick="delPayment('${id}','${p.id}')">حذف</button></div>`).join(''):'<p class="hint">لا توجد تسديدات بعد</p>'}</div>
  <div class="acts" style="flex-wrap:wrap;margin-top:16px">
@@ -4536,7 +4550,7 @@ function pgGoals(){const T=goalsTotals();let o=`<div class="hero"><div class="he
   <div class="srow"><div style="display:flex;gap:12px;align-items:center"><div class="hico">${g.icon}</div><div><b>${esc(g.name)}</b><small class="muted" style="display:block">${g.done?'🎉 تحقق الهدف':g.deadline?`حتى ${fmtD(g.deadline)} · ${ml} شهر`:'بدون موعد'}</small></div></div><b style="font-size:18px">${Math.round(p)}%</b></div>
   <div class="bar" style="margin:12px 0 8px;height:10px"><i style="width:${p}%"></i></div>
   <div class="srow" style="font-size:12px"><span class="amt pos" style="font-size:13px">${fmt(s,g.cur)}</span><span class="muted">${g.done?'':`باقي ${fmt(left,g.cur)}`}</span></div>
-  ${!g.done&&g.deadline&&left?`<div class="gtip">💡 ادخر شهرياً ${fmt(Math.ceil(left/ml/1000)*1000,g.cur)} حتى توصل بالموعد</div>`:''}
+  ${goalInstTip(g)}${!g.done&&g.deadline&&left&&!goalPlan(g)?`<div class="gtip">💡 ادخر شهرياً ${fmt(Math.ceil(left/ml/1000)*1000,g.cur)} حتى توصل بالموعد</div>`:''}
   <div class="row" style="margin-top:10px"><button class="btn sm" onclick="event.stopPropagation();goalMove('${g.id}',1)">+ إيداع</button><button class="btn sm ghost" onclick="event.stopPropagation();goalMove('${g.id}',-1)">− سحب</button></div></div>`}).join('')}</div>`}
 function editGoal(id){const g=id?D.goals.find(x=>x.id===id):null;openForm({title:g?'تعديل الهدف':'🐷 هدف ادخار جديد',data:g||{icon:'💰',cur:'IQD'},fields:[{k:'name',l:'اسم الهدف',req:1,ph:'مثلاً: سيارة جديدة'},{k:'icon',l:'الأيقونة',type:'emoji',opts:GOAL_IC},{k:'target',l:'المبلغ المطلوب',type:'money',req:1},{k:'cur',l:'العملة',type:'seg',opts:[['IQD','دينار'],['USD','دولار']],show:S().usd},{k:'deadline',l:'الموعد المستهدف (اختياري)',type:'date'}],
  onSave:v=>{if(!(v.target>0))return toast('أدخل المبلغ'),false;v.cur=v.cur||'IQD';if(g){Object.assign(g,v);g.done=gSaved(g)>=g.target}else D.goals.push({id:uid(),deposits:[],created:Date.now(),done:false,...v});save();render();toast('🐷 تم حفظ الهدف')},
@@ -4546,7 +4560,7 @@ function goalMove(id,sign){const g=D.goals.find(x=>x.id===id);if(!g)return;openF
   if(link)D.money.push({id:uid(),created:Date.now(),type:sign>0?'out':'in',amount:v.amount,cur:g.cur,cat:'🐷 ادخار',note:(sign>0?'ادخار: ':'سحب من الحصالة: ')+g.name,date:v.date||dkey(),att:[]});
   const was=g.done;g.done=gSaved(g)>=g.target;save();render();if(g.done&&!was){burst({clientX:innerWidth/2,clientY:innerHeight/3});alertUser('🎉 مبروك! حققت هدفك',`${g.icon} ${g.name} — جمعت ${fmt(gSaved(g),g.cur)}`)}else toast(sign>0?'🐷 تم الإيداع':'تم السحب')}})}
 function goalDetail(id){const g=D.goals.find(x=>x.id===id);if(!g)return;const s=gSaved(g);openSheet(`<h2>${g.icon} ${esc(g.name)}</h2><div class="hero" style="margin-bottom:12px"><small>المدخر</small><h1>${fmt(s,g.cur)}</h1><div class="mini"><div><small>الهدف</small><b>${fmt(+g.target,g.cur)}</b></div><div><small>الباقي</small><b>${fmt(Math.max(0,g.target-s),g.cur)}</b></div></div></div>
- <div class="sec" style="margin-top:4px"><h3>الحركات</h3></div><div class="list">${(g.deposits||[]).length?g.deposits.slice().reverse().map(x=>`<div class="card item"><div class="grow"><b class="amt ${x.amount>0?'pos':'neg'}">${fmt(x.amount,g.cur,1)}</b><small>${dateLabel(x.date)}${x.note?' · '+esc(x.note):''}</small></div><button class="link" style="color:#ef4444" onclick="delDeposit('${id}','${x.id}')">حذف</button></div>`).join(''):'<p class="hint">لا توجد حركات بعد</p>'}</div>
+ ${goalPlanHTML(g)}<div class="sec" style="margin-top:4px"><h3>الحركات</h3></div><div class="list">${(g.deposits||[]).length?g.deposits.slice().reverse().map(x=>`<div class="card item"><div class="grow"><b class="amt ${x.amount>0?'pos':'neg'}">${fmt(x.amount,g.cur,1)}</b><small>${dateLabel(x.date)}${x.note?' · '+esc(x.note):''}</small></div><button class="link" style="color:#ef4444" onclick="delDeposit('${id}','${x.id}')">حذف</button></div>`).join(''):'<p class="hint">لا توجد حركات بعد</p>'}</div>
  <div class="acts"><button class="btn" onclick="goalMove('${id}',1)">+ إيداع</button><button class="btn ghost" onclick="editGoal('${id}')">✏️ تعديل</button></div>`)}
 function delDeposit(id,did){const g=D.goals.find(x=>x.id===id);withUndo('🗑️ تم الحذف',()=>{g.deposits=g.deposits.filter(x=>x.id!==did);g.done=gSaved(g)>=g.target});setTimeout(()=>goalDetail(id),450)}
 
@@ -4749,11 +4763,11 @@ function delTransfer(id){withUndo('🗑️ تم حذف التحويل',()=>D.tra
 
 /* ================= قائمة المشتريات ================= */
 function pgShopping(){const L=D.shopping,todo=L.filter(x=>!x.done),done=L.filter(x=>x.done),sum=done.reduce((s,x)=>s+(+x.price||0)*(+x.qty||1),0);
- let o=`<div class="shop-add"><input class="inp" id="shN" placeholder="اكتب الغرض... مثلاً: خبز ×2" onkeydown="if(event.key==='Enter')addShop()"><button class="btn" onclick="addShop()">إضافة</button></div>`;
+ let o=`<div class="shop-add"><input class="inp" id="shN" placeholder="اكتب الغرض... مثلاً: خبز ×2" onkeydown="if(event.key==='Enter')addShop()"><button class="btn" onclick="addShop()">إضافة</button><button class="btn ghost" style="flex:0 0 auto" onclick="shopBulk()" title="عدة مواد">🧺</button></div><p class="hint" style="margin:-6px 2px 10px">🧺 لإضافة عدة مواد مرة وحدة أو قائمة كاملة. وتكدر تفصل بالفاصلة: خبز، حليب ×2</p>`;
  if(famOn())o+=`<div class="srow" style="margin:-4px 2px 10px"><small class="muted">👨‍👩‍👧 القائمة مشتركة ويّا العائلة</small><button class="link" onclick="famSync(true)">🔄 مزامنة</button></div>`;
  if(!L.length)return o+`<div class="card empty"><div>🛒</div>القائمة فارغة<br><small>اكتب أغراضك وأشّر عليها لمن تشتريها</small></div>`;
- const row=(x,i)=>`<div class="card item shop ${x.done?'done':''}" style="--i:${i}" data-swr="toggleShop('${x.id}')" data-swl="delShop('${x.id}')"><button class="chk ${x.done?'on':''}" onclick="toggleShop('${x.id}')">${TICK}</button><div class="grow" onclick="editShop('${x.id}')"><b>${esc(x.name)}${+x.qty>1?` <small class="muted">×${x.qty}</small>`:''}</b>${x.price||x.by?`<small>${x.price?fmt(+x.price*(+x.qty||1)):''}${x.by&&x.by!==famMember()?' · 👤 '+esc(x.by):''}</small>`:''}</div></div>`;
- o+=todo.length?`<div class="dayhead">🛍️ المطلوب (${todo.length})</div><div class="list stagger">${todo.map(row).join('')}</div>`:'';
+ const row=(x,i)=>`<div class="card item shop ${x.done?'done':''}" style="--i:${i}" data-swr="toggleShop('${x.id}')" data-swl="delShop('${x.id}')"><button class="chk ${x.done?'on':''}" onclick="toggleShop('${x.id}')">${TICK}</button><div class="grow" onclick="editShop('${x.id}')"><b>${esc(x.name)}${+x.qty>1?` <small class="muted">×${x.qty}</small>`:''}${x.done&&x.list?` <small class="muted">· ${esc(x.list)}</small>`:''}</b>${x.price||x.by?`<small>${x.price?fmt(+x.price*(+x.qty||1)):''}${x.by&&x.by!==famMember()?' · 👤 '+esc(x.by):''}</small>`:''}</div></div>`;
+ o+=todo.length?shopGroups(todo,row):'';
  if(done.length)o+=`<div class="dayhead srow"><span>✔️ تم شراؤها (${done.length})</span><button class="link" style="font-size:12px;color:#ef4444" onclick="clearShop()">مسح</button></div><div class="list">${done.map(row).join('')}</div>
   <div class="card srow" style="margin-top:12px"><div>💰 مجموع المشتريات<small>${sum?fmt(sum):'أضف الأسعار حتى ينحسب المجموع'}</small></div><button class="btn sm" onclick="shopToExpense()">تسجيل كمصروف</button></div>`;
  return o+`<p class="hint" style="margin-top:10px">اسحب الغرض لليمين حتى تأشّره، ولليسار حتى تحذفه. اضغط عليه حتى تضيف السعر والكمية.</p>`}
@@ -5231,6 +5245,114 @@ function designerExpiryCheck(){if(isClientCopy()||!DS.pw||!(DS.clients||[]).leng
 setTimeout(designerExpiryCheck,4000);
 function waPrompt(){if(isClientCopy()||!dsUnlocked||DESIGNER.whatsapp||sessionStorage.getItem('waAsk'))return;sessionStorage.setItem('waAsk',1);
  openForm({title:'📱 رقم واتسابك كمصمم',data:{wa:''},fields:[{html:'<p class="hint" style="margin-bottom:10px">يظهر زر واتساب للعميل بشاشة التفعيل ورسائل التجديد حتى يتواصل ويّاك مباشرة.</p>'},{k:'wa',l:'الرقم بالصيغة الدولية',type:'tel',ph:'9647xxxxxxxxx'}],onSave:v=>{const n=waNum(v.wa||'');if(!n)return toast('اكتب الرقم'),false;setDS('designer.whatsapp',n);toast('✅ تم حفظ رقم الواتساب')}})}
+
+/* ================= اختيار الملفات والكاميرا (إصلاح الأندرويد) ================= */
+function pickFile(accept,cam,multiple){return new Promise(res=>{let i=document.getElementById('dlPick');if(i)i.remove();i=document.createElement('input');i.id='dlPick';i.type='file';i.accept=accept;if(cam)i.setAttribute('capture','environment');if(multiple)i.multiple=true;
+ i.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(i);let done=false;const fin=f=>{if(done)return;done=true;res(f);setTimeout(()=>{if(i.parentNode)i.remove()},1500)};
+ i.addEventListener('change',()=>fin([...(i.files||[])]));i.addEventListener('cancel',()=>fin([]));window._pickKeep=i;i.click()})}
+function attPick(cam){if(!featGate('attach'))return;pickFile(cam?'image/*':'image/*,application/pdf',cam,!cam).then(async fs=>{for(const f of fs)await addAttFile(f)})}
+function ocrInvoice(cam){if(cam===undefined)cam=1;pickFile('image/*',cam,false).then(async fs=>{const f=fs[0];if(!f)return;await addAttFile(f);const url=await compressImg(f,2000,.9);busy('🧾 جاري قراءة الفاتورة... (أول مرة يحتاج إنترنت)');
+ try{if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');const r=await Tesseract.recognize(url,'ara+eng');unbusy();const amt=extractTotal(r.data.text||'');
+  if(amt){const el=$('#f_amount');if(el){el.value=amt.toLocaleString('en-US');el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}toast(`🧾 المبلغ المقروء: ${amt.toLocaleString('en-US')} — تأكد منه`)}else toast('⚠️ ما كدرت أقرأ المبلغ بوضوح — اكتبه بإيدك، والصورة انحفظت كمرفق')}
+ catch(e){unbusy();toast('⚠️ القراءة تحتاج إنترنت أول مرة — الصورة انحفظت كمرفق')}})}
+var OCR_BTN='<div class="row" style="margin:-4px 0 12px"><button type="button" class="btn sm ghost" onclick="ocrInvoice(1)">🧾 صوّر واقرأ المبلغ</button><button type="button" class="btn sm ghost" onclick="ocrInvoice(0)">🖼️ اقرأ من صورة</button></div>';
+async function gcAtts(){try{const keys=await IDB.keys(),j=JSON.stringify(D);for(const k of keys)if(!String(k).startsWith('sys_')&&!j.includes(k))await IDB.del(k)}catch(e){}}
+function attThumbs(ids){return (ids||[]).length?`<div class="atts">${ids.map(id=>`<div class="att" onclick="event.stopPropagation();viewAtt('${id}')"><img data-att="${id}" alt=""></div>`).join('')}</div>`:''}
+try{new MutationObserver(()=>{const s=document.getElementById('sheet');if(s&&s.querySelector('img[data-att]:not([src])'))hydrateAtts(s)}).observe(document.getElementById('sheet'),{childList:true,subtree:true})}catch(e){}
+
+/* ================= رفع الشاشة فوق الكيبورد بكل الحقول ================= */
+var _kbOff=null;
+document.addEventListener('focusin',e=>{const a=e.target;if(!a||!a.matches||!a.matches('input:not([type=time]):not([type=date]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select'))return;
+ clearTimeout(_kbOff);document.body.classList.add('kb');[120,350,700,1100].forEach(d=>setTimeout(()=>{if(document.activeElement!==a)return;try{a.scrollIntoView({block:'center',behavior:'auto'})}catch(x){}},d))});
+document.addEventListener('focusout',()=>{clearTimeout(_kbOff);_kbOff=setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,textarea,select'))document.body.classList.remove('kb')},250)});
+
+/* ================= محرر التنبيهات المتعددة (عادات وأذكار) ================= */
+var _remArr=[];
+var DOW=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],DOW_S=['أحد','إثن','ثلا','أرب','خمي','جمع','سبت'];
+function remRowsHTML(ph){return _remArr.map((r,i)=>`<div class="hrem"><input type="time" class="inp" value="${r.time||''}" onchange="_remArr[${i}].time=this.value"><input class="inp" placeholder="${esc(ph||'وصف التنبيه')}" value="${esc(r.label||'')}" oninput="_remArr[${i}].label=this.value"><button type="button" class="icobtn" onclick="_remArr.splice(${i},1);remDraw()">✕</button></div>`).join('')||'<small class="muted">ماكو تنبيهات — أضف وقت</small>'}
+function remDraw(){const b=$('#remBox');if(b)b.innerHTML=remRowsHTML(b.dataset.ph)}
+function remAdd(t,l){_remArr.push({id:uid(),time:t||'',label:l||''});remDraw()}
+function remEditorHTML(title,ph,presets){return `<label style="display:block;margin:6px 0">${title}</label><div id="remBox" data-ph="${esc(ph)}">${remRowsHTML(ph)}</div><div class="row" style="flex-wrap:wrap;margin:8px 0 12px"><button type="button" class="btn sm" onclick="remAdd()">+ تنبيه</button>${presets||''}</div>`}
+
+/* ================= العادات: أيام التكرار وتنبيهات متعددة ================= */
+var _hDays=[0,1,2,3,4,5,6];
+function habitOn(h,d){return !h.days||!h.days.length||h.days.includes((d||new Date()).getDay())}
+function hDaysDraw(){const b=$('#hDays');if(b)b.innerHTML=DOW_S.map((n,i)=>`<button type="button" class="${_hDays.includes(i)?'on':''}" onclick="hDayT(${i})">${n}</button>`).join('')}
+function hDayT(i){_hDays=_hDays.includes(i)?_hDays.filter(x=>x!==i):[..._hDays,i];if(!_hDays.length)_hDays=[i];hDaysDraw()}
+function hDaysSet(a){_hDays=a.slice();hDaysDraw()}
+function hMedPreset(){_remArr=[{id:uid(),time:'08:00',label:'حبتين بعد الفطور'},{id:uid(),time:'14:00',label:'حبة بعد الغداء'},{id:uid(),time:'21:00',label:'حبتين بعد العشاء'}];remDraw()}
+function daysTxt(h){if(!h.days||!h.days.length||h.days.length===7)return'كل يوم';const s=h.days.slice().sort().join();if(s==='0,1,2,3,4')return'أيام الدوام';if(s==='5,6')return'الجمعة والسبت';return h.days.slice().sort().map(i=>DOW[i]).join('، ')}
+function editHabit(id){const h=id?D.habits.find(x=>x.id===id):null;_hDays=h&&h.days&&h.days.length?h.days.slice():[0,1,2,3,4,5,6];_remArr=h&&h.rem?JSON.parse(JSON.stringify(h.rem)):[];
+ openForm({title:h?'تعديل العادة':'عادة جديدة',data:h||{icon:EMOJIS[0]},fields:[{k:'name',l:'اسم العادة',req:1,ph:'مثلاً: العلاج، قراءة 10 صفحات، رياضة'},{k:'icon',l:'الأيقونة',type:'emoji',opts:EMOJIS},
+  {html:`<label style="display:block;margin-bottom:6px">أيام التكرار</label><div class="hdays" id="hDays"></div><div class="row" style="flex-wrap:wrap;margin:8px 0 12px"><button type="button" class="btn sm ghost" onclick="hDaysSet([0,1,2,3,4,5,6])">كل يوم</button><button type="button" class="btn sm ghost" onclick="hDaysSet([0,1,2,3,4])">أيام الدوام</button><button type="button" class="btn sm ghost" onclick="hDaysSet([5,6])">العطلة</button></div>`},
+  {html:remEditorHTML('⏰ التنبيهات والجرعات خلال اليوم','مثلاً: حبتين بعد الفطور','<button type="button" class="btn sm ghost" onclick="hMedPreset()">💊 علاج 3 مرات</button>')+'<p class="hint">كل تنبيه يطلع بوقته، وتأشّر عليه لما تسويه. العادة تكتمل لما تأشّر كل التنبيهات.</p>'}],
+  onSave:v=>{v.days=_hDays.slice().sort();v.rem=_remArr.filter(r=>r.time).sort((a,b)=>a.time.localeCompare(b.time));if(h)Object.assign(h,v);else D.habits.push({id:uid(),log:{},doses:{},...v});save();render();toast('🔥 تم حفظ العادة')},
+  onDelete:h&&(()=>withUndo('🗑️ تم حذف العادة',()=>D.habits=D.habits.filter(x=>x.id!==id)))});setTimeout(hDaysDraw,30)}
+function streak(h){let n=0,d=new Date();if(habitOn(h,d)&&!h.log[dkey(d)])d=addDays(d,-1);for(let i=0;i<500;i++){if(!habitOn(h,d)){d=addDays(d,-1);continue}if(!h.log[dkey(d)])break;n++;d=addDays(d,-1)}return n}
+function toggleDose(id,rid,e){const h=D.habits.find(x=>x.id===id);if(!h)return;const t=dkey();h.doses=h.doses||{};const m=h.doses[t]=h.doses[t]||{};if(m[rid])delete m[rid];else{m[rid]=Date.now();if(e)burst(e)}
+ const all=(h.rem||[]).every(r=>m[r.id]);if(all)h.log[t]=1;else delete h.log[t];save();render()}
+function toggleHabit(id,k,e){const h=D.habits.find(x=>x.id===id);if(!h)return;h.doses=h.doses||{};if(h.log[k]){delete h.log[k];if(h.rem&&h.rem.length)delete h.doses[k]}else{h.log[k]=1;if(h.rem&&h.rem.length){const m=h.doses[k]=h.doses[k]||{};h.rem.forEach(r=>m[r.id]=m[r.id]||Date.now())}if(e)burst(e)}save();render()}
+function pgHabits(){const today=dkey(),now=new Date(),act=D.habits.filter(h=>habitOn(h,now)),done=act.filter(h=>h.log[today]).length,tot=act.length;
+ let o=`<div class="hero"><div class="hero-row"><div><small>إنجاز اليوم</small><h1>${done} من ${tot}</h1><p>${tot&&done===tot?'أحسنت! أكملت كل عاداتك 🎉':'استمر، كل يوم خطوة 💪'}</p></div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="rb"/><circle cx="50" cy="50" r="44" class="rf" style="stroke-dashoffset:${(276.5*(1-(tot?done/tot:0))).toFixed(1)}"/></svg><b>${tot?Math.round(done/tot*100):0}%</b></div></div></div>`;
+ if(!D.habits.length)return o+`<div class="card empty"><div>🔥</div>أضف أول عادة تريد الالتزام بها<br><small>مثلاً: العلاج بأوقاته، الرياضة أيام الدوام</small><br><br><button class="btn sm" onclick="editHabit()">+ عادة جديدة</button></div>`;
+ const days=[...Array(7)].map((_,i)=>addDays(new Date(),i-6));
+ return o+`<div class="list stagger">${D.habits.map((h,i)=>{const on=habitOn(h,now),m=(h.doses||{})[today]||{},R=h.rem||[];return `<div class="card habit ${on?'':'hoff'}" style="--i:${i}"><div class="top"><div class="hico">${h.icon}</div><div class="grow" onclick="editHabit('${h.id}')"><b>${esc(h.name)}</b><small class="streak">${on?(streak(h)?`🔥 ${streak(h)} يوم متتالي`:'ابدأ سلسلتك اليوم'):'😴 مو من أيامها اليوم'} · 📅 ${daysTxt(h)}</small></div>${on?`<button class="chk big-chk ${h.log[today]?'on':''}" onclick="toggleHabit('${h.id}','${today}',event)">${TICK}</button>`:''}</div>
+  ${on&&R.length?`<div class="doses">${R.map(r=>`<button class="dose ${m[r.id]?'on':''}" onclick="toggleDose('${h.id}','${r.id}',event)"><b>${fmtHM(r.time)}</b><span>${esc(r.label||'تنبيه')}</span><i>${m[r.id]?'✓':''}</i></button>`).join('')}</div>`:''}
+  <div class="days7">${days.map(d=>{const ok=habitOn(h,d);return `<button class="${h.log[dkey(d)]?'on':''} ${ok?'':'off'}" ${ok?`onclick="toggleHabit('${h.id}','${dkey(d)}')"`:'disabled'}>${d.toLocaleDateString(LOC,{weekday:'narrow'})}<br>${d.getDate()}</button>`}).join('')}</div></div>`}).join('')}</div>`}
+
+/* ================= تنبيهات الأذكار ================= */
+function AZR(){const s=S();s.azRem=Object.assign({on:false,sabah:'06:30',masa:'17:00',extra:[]},s.azRem||{});return s.azRem}
+function azRemBar(){const R=AZR();return `<div class="card srow" style="margin-bottom:12px"><div>⏰ تنبيه الأذكار<small>${R.on?`الصباح ${fmtHM(R.sabah)} · المساء ${fmtHM(R.masa)}${R.extra.length?` · +${R.extra.length}`:''}`:'مطفأ — اضغط «ضبط» حتى يذكّرك بوقتها'}</small></div><button class="btn sm ${R.on?'ghost':''}" onclick="azRemSettings()">ضبط</button></div>`}
+function azRemSettings(){const R=AZR();_remArr=JSON.parse(JSON.stringify(R.extra||[]));
+ openForm({title:'⏰ تنبيهات الأذكار',data:{on:R.on?1:0,sabah:R.sabah,masa:R.masa},fields:[{k:'on',l:'التنبيه',type:'seg',opts:[[1,'🔔 مفعّل'],[0,'مطفأ']]},{k:'sabah',l:'🌅 أذكار الصباح',type:'time',half:1},{k:'masa',l:'🌙 أذكار المساء',type:'time',half:1},
+  {html:remEditorHTML('تنبيهات إضافية (اختياري)','مثلاً: الاستغفار 100 مرة','<button type="button" class="btn sm ghost" onclick="remAdd(\'22:30\',\'أذكار النوم\')">😴 أذكار النوم</button><button type="button" class="btn sm ghost" onclick="remAdd(\'12:00\',\'الصلاة على النبي ﷺ 100 مرة\')">ﷺ الصلاة على النبي</button>')}],
+  onSave:v=>{R.on=v.on==1;R.sabah=v.sabah||'06:30';R.masa=v.masa||'17:00';R.extra=_remArr.filter(r=>r.time);save();render();if(R.on){askNotify();toast('🔔 تم ضبط تنبيهات الأذكار')}}})}
+{const _pa=PAGES.azkar;PAGES.azkar=()=>azRemBar()+_pa()}
+
+/* ================= الحصالة: استقطاع من الرصيد وتقسيط ================= */
+var FREQ={month:['شهرياً',30],week:['أسبوعياً',7],'2week':['كل أسبوعين',14]};
+function instDate(g,i){const I=g.inst,d=parseK(I.start||dkey(new Date(g.created||Date.now())));if(I.freq==='month'){const x=new Date(d.getFullYear(),d.getMonth()+i,1),dim=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();x.setDate(Math.min(d.getDate(),dim));return dkey(x)}return dkey(addDays(d,i*FREQ[I.freq][1]))}
+function goalPlan(g){if(!g.inst||!g.inst.on||!(+g.inst.n>0))return null;const n=+g.inst.n,amt=Math.ceil((+g.target||0)/n),saved=gSaved(g),rows=[];for(let i=0;i<n;i++){const a=i===n-1?(+g.target)-amt*(n-1):amt;rows.push({i,date:instDate(g,i),amount:a,paid:saved>=amt*i+a-0.5})}const next=rows.find(r=>!r.paid);return{n,amt,rows,next,paidN:rows.filter(r=>r.paid).length}}
+function goalInstTip(g){const P=goalPlan(g);if(!P||g.done)return'';const nx=P.next;if(!nx)return'';const late=nx.date<dkey();return `<div class="gtip" style="${late?'background:rgba(239,68,68,.12);color:#ef4444':''}">📆 الدفعة ${nx.i+1} من ${P.n}: ${fmt(nx.amount,g.cur)} · ${late?'متأخرة من ':''}${fmtD(nx.date)}</div><button class="btn sm w" style="margin-top:8px" onclick="event.stopPropagation();goalMove('${g.id}',1,${nx.amount})">💳 ادفع الدفعة ${nx.i+1}</button>`}
+function goalPlanHTML(g){const P=goalPlan(g);if(!P)return'';return `<div class="sec" style="margin-top:4px"><h3>📆 خطة الدفعات (${P.paidN}/${P.n})</h3></div><div class="list">${P.rows.map(r=>`<div class="card item" style="padding:10px 12px"><div class="grow"><b>الدفعة ${r.i+1} · ${fmt(r.amount,g.cur)}</b><small>${fmtD(r.date)}</small></div><span class="badge ${r.paid?'b-green':r.date<dkey()?'b-red':''}">${r.paid?'✅ مدفوعة':r.date<dkey()?'متأخرة':'قادمة'}</span></div>`).join('')}</div>`}
+function editGoal(id){const g=id?D.goals.find(x=>x.id===id):null,I=(g&&g.inst)||{};
+ openForm({title:g?'تعديل الهدف':'🐷 هدف ادخار جديد',data:g?{...g,inst:I.on?1:0,n:I.n||'',freq:I.freq||'month',start:I.start||dkey(),irem:I.rem===false?0:1}:{icon:'💰',cur:'IQD',inst:0,n:10,freq:'month',start:dkey(),irem:1},fields:[{k:'name',l:'اسم الهدف',req:1,ph:'مثلاً: سيارة جديدة'},{k:'icon',l:'الأيقونة',type:'emoji',opts:GOAL_IC},{k:'target',l:'المبلغ المطلوب',type:'money',req:1},{k:'cur',l:'العملة',type:'seg',opts:[['IQD','دينار'],['USD','دولار']],show:S().usd},
+  {k:'inst',l:'التقسيط على دفعات',type:'seg',opts:[[0,'بدون'],[1,'📆 على دفعات']]},
+  {k:'n',l:'عدد الدفعات',type:'number',half:1},{k:'freq',l:'تتكرر',type:'select',half:1,opts:Object.entries(FREQ).map(([k,v])=>[k,v[0]])},{k:'start',l:'تاريخ أول دفعة',type:'date',half:1},{k:'irem',l:'تذكير بموعد الدفعة',type:'seg',half:1,opts:[[1,'🔔'],[0,'لا']]},
+  {html:'<p class="hint" id="instPrev" style="margin:-4px 0 10px">اختر «على دفعات» حتى ينقسم المبلغ تلقائياً، ويذكّرك بكل دفعة بموعدها.</p>'},
+  {k:'deadline',l:'الموعد المستهدف (اختياري)',type:'date'}],
+  onSave:v=>{if(!(v.target>0))return toast('أدخل المبلغ'),false;v.cur=v.cur||'IQD';const on=v.inst==1,n=Math.max(0,Math.round(+v.n||0));if(on&&n<2)return toast('اكتب عدد الدفعات (2 أو أكثر)'),false;
+   v.inst={on,n,freq:v.freq||'month',start:v.start||dkey(),rem:v.irem==1};delete v.n;delete v.freq;delete v.start;delete v.irem;
+   let tg=g;if(g)Object.assign(g,v);else{tg={id:uid(),deposits:[],created:Date.now(),done:false,...v};D.goals.push(tg)}if(on)tg.deadline=instDate(tg,n-1);tg.done=gSaved(tg)>=tg.target;save();render();
+   const P=goalPlan(tg);toast(P?`🐷 تم الحفظ — ${P.n} دفعات × ${fmt(P.amt,tg.cur)}`:'🐷 تم حفظ الهدف')},
+  onDelete:g&&(()=>withUndo('🗑️ تم حذف الهدف',()=>D.goals=D.goals.filter(x=>x.id!==id)))})}
+function goalMove(id,sign,pre){const g=D.goals.find(x=>x.id===id);if(!g)return;const W=S().wallets||[];
+ openForm({title:sign>0?`➕ إيداع في «${g.name}»`:`➖ سحب من «${g.name}»`,data:{date:dkey(),link:1,amount:pre||'',wallet:(W[0]||{}).id},fields:[{k:'amount',l:'المبلغ',type:'money',req:1},{k:'date',l:'التاريخ',type:'date',half:1},{k:'wallet',l:sign>0?'من محفظة':'إلى محفظة',type:'select',half:1,opts:W.map(w=>[w.id,w.icon+' '+w.name]),show:W.length>1},{k:'note',l:'ملاحظة'},
+  {k:'link',l:sign>0?'استقطاعه من رصيدي؟ (ينسجّل مصروف «ادخار»)':'إرجاعه لرصيدي؟ (ينسجّل وارد)',type:'seg',opts:[[1,'نعم'],[0,'لا']]}],
+  onSave:v=>{if(!(v.amount>0))return toast('أدخل المبلغ'),false;if(sign<0&&v.amount>gSaved(g))return toast('المبلغ أكبر من المدخر'),false;const link=v.link==1,wl=v.wallet;delete v.link;delete v.wallet;g.deposits.push({id:uid(),...v,amount:sign*v.amount});
+   if(link){const mm={id:uid(),created:Date.now(),type:sign>0?'out':'in',amount:v.amount,cur:g.cur,cat:'🐷 ادخار',note:(sign>0?'ادخار: ':'سحب من الحصالة: ')+g.name,date:v.date||dkey(),att:[]};if(wl)mm.wallet=wl;D.money.push(mm)}
+   const was=g.done;g.done=gSaved(g)>=g.target;save();render();if(g.done&&!was){burst({clientX:innerWidth/2,clientY:innerHeight/3});alertUser('🎉 مبروك! حققت هدفك',`${g.icon} ${g.name} — جمعت ${fmt(gSaved(g),g.cur)}`)}else toast(sign>0?(link?'🐷 تم الإيداع واستقطاعه من الرصيد':'🐷 تم الإيداع'):'تم السحب')}})}
+
+/* ================= المشتريات: عدة مواد وقوائم ================= */
+function parseShopItem(t,list){const v=t.trim().replace(/^[-•*·]+\s*/,'').replace(/^\d+[.)]\s+/,'').trim();if(!v)return null;const m=toEn(v).match(/^(.*?)\s*[×x*]\s*(\d+)$/)||toEn(v).match(/^(\d+)\s+(.*)$/);let name=v,qty=1;if(m){if(/^\d+$/.test(m[1])){qty=+m[1];name=m[2]}else{name=m[1];qty=+m[2]}}return{id:uid(),name:name.trim(),qty,price:'',done:false,by:famMember(),updated:Date.now(),...(list?{list}:{})}}
+function addShop(){const e=$('#shN'),v=(e&&e.value||'').trim();if(!v)return;const parts=v.split(/[\n،,؛;]+/).map(x=>parseShopItem(x)).filter(Boolean);D.shopping.unshift(...parts);save();render();if(parts.length>1)toast(`🛒 تمت إضافة ${parts.length} مواد`);setTimeout(()=>{const n=$('#shN');if(n)n.focus()},50)}
+function shopBulk(){const lists=[...new Set(D.shopping.map(x=>x.list).filter(Boolean))];openForm({title:'🧺 إضافة عدة مواد',data:{},fields:[{k:'list',l:'اسم القائمة (اختياري)',ph:lists.length?'مثلاً: '+lists[0]:'مثلاً: أغراض الطبخ، مواد التنظيف'},{html:lists.length?`<div class="catchips" style="margin:-6px 0 10px">${lists.map(l=>`<span style="cursor:pointer" onclick="$('#f_list').value=${esc(JSON.stringify(l))}">${esc(l)}</span>`).join('')}</div>`:''},
+  {k:'items',l:'المواد — كل مادة بسطر',type:'textarea',ph:'خبز ×2\nطماطة ×3\nحليب\n2 صابون'},{html:'<p class="hint">تكدر تكتب الكمية بعد × أو قبل الاسم. وتكدر تلصق قائمة جاهزة من الواتساب.</p>'}],
+  onSave:v=>{const L=(v.items||'').split(/[\n،,؛;]+/).map(x=>parseShopItem(x,v.list||'')).filter(Boolean);if(!L.length)return toast('اكتب المواد'),false;D.shopping.unshift(...L);save();render();toast(`🛒 تمت إضافة ${L.length} مواد${v.list?' لقائمة «'+v.list+'»':''}`)}})}
+function shopListDone(l){D.shopping.forEach(x=>{if(!x.done&&(x.list||'')===l){x.done=true;x.updated=Date.now()}});vib(20);save();render()}
+function shopListDel(l){withUndo('🗑️ تم حذف القائمة',()=>D.shopping=D.shopping.filter(x=>(x.list||'')!==l||x.done))}
+function shopGroups(todo,row){const names=[...new Set(todo.map(x=>x.list||''))];if(names.length===1&&!names[0])return `<div class="dayhead">🛍️ المطلوب (${todo.length})</div><div class="list stagger">${todo.map(row).join('')}</div>`;
+ return names.sort((a,b)=>(a?1:0)-(b?1:0)).map(n=>{const it=todo.filter(x=>(x.list||'')===n);return `<div class="dayhead srow"><span>${n?'🧺 '+esc(n):'🛍️ المطلوب'} (${it.length})</span>${n?`<span><button class="link" style="font-size:12px" onclick='shopListDone(${esc(JSON.stringify(n))})'>✔ الكل</button> · <button class="link" style="font-size:12px;color:#ef4444" onclick='shopListDel(${esc(JSON.stringify(n))})'>حذف</button></span>`:''}</div><div class="list stagger">${it.map(row).join('')}</div>`}).join('')}
+
+/* ================= تنبيهات العادات والأذكار والدفعات ================= */
+function v7Alerts(){try{const now=new Date(),nt=+now,t=dkey(now),F=D.fired||(D.fired={}),s=S();let ch=false;const fire=(k,a,b)=>{if(F[k])return;F[k]=nt;ch=true;alertUser(a,b)};
+ const due=tm=>{if(!tm)return false;const[a,b]=tm.split(':').map(Number),at=new Date(now.getFullYear(),now.getMonth(),now.getDate(),a,b).getTime(),d=nt-at;return d>=0&&d<15*60000};
+ if(s.sections.habits)D.habits.forEach(h=>{if(!habitOn(h,now))return;const m=(h.doses||{})[t]||{};(h.rem||[]).forEach(r=>{if(!m[r.id]&&due(r.time))fire(`hab_${h.id}_${r.id}_${t}`,`${h.icon} ${h.name}`,r.label||'حان وقت عادتك')})});
+ const R=s.azRem;if(s.sections.azkar&&R&&R.on){const dn=D.azkarDone[t]||{},fin=k=>{try{const L=azList(k);return L.length&&L.every(z=>(dn[z.key]||0)>=z.count)}catch(e){return false}};
+  if(due(R.sabah)&&!fin('sabah'))fire(`azs_${t}`,'🌅 أذكار الصباح','حان وقت أذكار الصباح — اضغط «الأذكار»');if(due(R.masa)&&!fin('masa'))fire(`azm_${t}`,'🌙 أذكار المساء','حان وقت أذكار المساء');(R.extra||[]).forEach(r=>{if(due(r.time))fire(`azx_${r.id}_${t}`,'📿 '+(r.label||'تذكير'),'حان الوقت')})}
+ if(s.sections.goals&&now.getHours()>=9)D.goals.forEach(g=>{const P=goalPlan(g);if(!P||g.done||!P.next||g.inst.rem===false)return;const nx=P.next;if(nx.date===t)fire(`gi_${g.id}_${nx.i}_${t}`,`🐷 دفعة «${g.name}»`,`الدفعة ${nx.i+1} من ${P.n}: ${fmt(nx.amount,g.cur)} — اليوم`);else if(nx.date<t)fire(`gl_${g.id}_${nx.i}_${t}`,`🐷 دفعة متأخرة «${g.name}»`,`الدفعة ${nx.i+1}: ${fmt(nx.amount,g.cur)} من ${fmtD(nx.date)}`)});
+ if(ch)save()}catch(e){}}
+setInterval(v7Alerts,30000);setTimeout(v7Alerts,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(v7Alerts,800)});
 </script>
 </body>
 </html>

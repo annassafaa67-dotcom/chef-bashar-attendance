@@ -591,6 +591,10 @@ html.hc .grow small,html.hc .hint{font-weight:600}
 .lk-box{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center}
 .lk-box .btn{flex-direction:column;gap:2px}.lk-box .btn small{display:block}
 .lk-err{color:#ef4444;font-size:13px;min-height:18px}
+.share-card{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:12px;margin-bottom:10px;animation:rise .4s var(--ease) both}
+.sc-h{display:flex;gap:12px;align-items:center;margin-bottom:10px}.sc-h span{font-size:26px;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--p1) 15%,transparent);flex:none}
+.sc-h b{display:block;font-size:15px}.sc-h small{color:var(--muted);font-size:12px}
+.sc-btns{display:flex;flex-wrap:wrap;gap:6px}.sc-btns .btn{flex:1 1 auto}
 </style>
 </head>
 <body>
@@ -4005,7 +4009,7 @@ function pgSettings(){const s=S(),b=s.backup,used=storageUsed(),perm=('Notificat
  if(os)setTimeout(()=>{const e=$('#set_'+os);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},380);
  const grp=(id,em,t,body,open)=>`<details class="card set" id="set_${id}" ${open||os===id?'open':''}><summary><span class="em">${em}</span>${t}</summary><div class="sbody">${body}</div></details>`;
  const txt=(path,label,val,ph='')=>`<div class="f" style="margin:0"><label>${label}</label><input class="inp" value="${esc(val)}" placeholder="${esc(ph)}" onchange="setS('${path}',this.value.trim(),false)"></div>`;
- let o=`<div class="stagger">`+(actState()?subGroup():'');
+ let o=`<div class="stagger">`+(actState()?subGroup():'')+grp('share','📤','إرسال نسخة من التطبيق',`<p class="hint">أرسل نسخة للهاتف أو الحاسوب بالواتساب أو أي تطبيق، أو QR تصوّره بالكاميرا.</p><button class="btn w" onclick="shareApp()">📤 إرسال نسخة (هاتف / حاسوب)</button>`);
  o+=grp('look','🎨','المظهر والألوان',`<div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="theme ${s.theme===k?'on':''}" onclick="setS('theme','${k}');setupPWA()"><i style="background:linear-gradient(135deg,${t[0]},${t[1]})"></i>${t[2]}</button>`).join('')}</div>
   <div class="seg">${[['auto','🌗 تلقائي'],['light','☀️ نهاري'],['dark','🌙 ليلي']].map(m=>`<button class="${s.mode===m[0]?'on':''}" onclick="setS('mode','${m[0]}')">${m[1]}</button>`).join('')}</div>`,!os);
  o+=grp('general','👤','عام',`<div class="f" style="margin:0"><label>اسمك</label><input class="inp" value="${esc(s.name)}" onchange="setS('name',this.value.trim()||'انس',false)"></div>`);
@@ -4268,7 +4272,7 @@ function secEditorHTML(){const s=S(),ks=secKeys(),nav=navItems().slice(1,-1);
  return `<p class="hint">غيّر اسم أي قسم وأيقونته، ورتّبه بالسهم. ⭐ يعني يظهر بالشريط السفلي (3 أقسام).</p>${ks.map((k,i)=>{const v=SECTIONS[k];return `<div class="secrow"><input class="inp em" value="${esc(v[1])}" onchange="userSec('${k}','icon',this.value)"><input class="inp" value="${esc(v[0])}" onchange="userSec('${k}','name',this.value)"><button class="icobtn sm" title="الشريط السفلي" onclick="toggleNav('${k}')">${nav.includes(k)?'⭐':'☆'}</button><button class="icobtn sm" onclick="moveSec('${k}',-1)" ${i?'':'disabled'}>↑</button>${sw(s.sections[k],`setS('sections.${k}',this.checked)`)}</div>`}).join('')}<button class="btn sm ghost" onclick="resetSecUser()">↺ إرجاع الترتيب والأسماء الأصلية</button>`}
 function pgMore(){const s=S().sections;const tiles=secKeys().filter(k=>s[k]&&PAGES[k]).map((k,i)=>`<div class="card tile" style="--i:${i}" onclick="go('${k}')"><div class="em">${SECTIONS[k][1]}</div><b>${esc(SECTIONS[k][0])}</b><small>${esc(SECTIONS[k][2])}</small></div>`);
  tiles.push(`<div class="card tile" style="--i:${tiles.length}" onclick="go('settings')"><div class="em">⚙️</div><b>الإعدادات</b><small>لوحة التحكم والمظهر والنسخ</small></div>`);
- return `<div class="tiles stagger">${tiles.join('')}</div><button class="btn ghost w" style="margin-top:14px" onclick="openSettings('sections')">✏️ ترتيب الأقسام وتسميتها</button>${credit()}`}
+ return `<div class="tiles stagger">${tiles.join('')}</div><button class="btn w" style="margin-top:14px" onclick="shareApp()">📤 إرسال نسخة من التطبيق (هاتف / حاسوب)</button><button class="btn ghost w" style="margin-top:10px" onclick="openSettings('sections')">✏️ ترتيب الأقسام وتسميتها</button>${credit()}`}
 
 /* ================= التصنيفات: تعديل كامل ================= */
 const splitCat=c=>{const m=String(c).match(/^(\S+)\s+(.*)$/);return m&&/\p{Extended_Pictographic}/u.test(m[1])?[m[1],m[2]]:['',String(c)]};
@@ -4575,7 +4579,7 @@ function extraSettings(grp){const s=S(),sm=s.summary;
   +grp('family','👨‍👩‍👧','مشاركة العائلة',famGroupHTML())}
 
 /* ================= إضافة سريعة ================= */
-function quickAdd(){const s=S().sections,b=[['🎤','بالصوت أو الكتابة','voiceInput()'],s.tasks&&['✅','مهمة أو موعد','editTask()'],s.money&&['💸','مصروف',"editMoney(null,'out')"],s.money&&['💵','وارد',"editMoney(null,'in')"],s.money&&['🧾','صوّر فاتورة',"editMoney(null,'out');setTimeout(ocrInvoice,500)"],s.debts&&['🤝','دين','editDebt()'],s.goals&&['🐷','إيداع بالحصالة',D.goals.length?`goalMove('${(D.goals.find(g=>!g.done)||D.goals[0]).id}',1)`:'editGoal()'],s.habits&&['🔥','عادة','editHabit()'],s.notes&&['📝','ملاحظة','editNote()']].filter(Boolean);
+function quickAdd(){const s=S().sections,b=[['🎤','بالصوت أو الكتابة','voiceInput()'],s.tasks&&['✅','مهمة أو موعد','editTask()'],s.money&&['💸','مصروف',"editMoney(null,'out')"],s.money&&['💵','وارد',"editMoney(null,'in')"],s.money&&['🧾','صوّر فاتورة',"editMoney(null,'out');setTimeout(ocrInvoice,500)"],s.debts&&['🤝','دين','editDebt()'],s.goals&&['🐷','إيداع بالحصالة',D.goals.length?`goalMove('${(D.goals.find(g=>!g.done)||D.goals[0]).id}',1)`:'editGoal()'],s.habits&&['🔥','عادة','editHabit()'],s.notes&&['📝','ملاحظة','editNote()'],['📤','إرسال نسخة','shareApp()']].filter(Boolean);
  openSheet(`<h2>إضافة سريعة</h2><div class="tiles stagger">${b.map((x,i)=>`<div class="card tile" style="--i:${i}" onclick="closeSheet(true);setTimeout(()=>{${x[2].replace(/"/g,'&quot;')}},180)"><div class="em">${x[0]}</div><b>${x[1]}</b></div>`).join('')}</div>`)}
 
 /* ================= تنبيهات إضافية ================= */
@@ -4941,6 +4945,28 @@ function dzForgot(){closeSheet(true);setTimeout(()=>openForm({title:'🔑 است
   DS.pw=hashPw(v.p1);saveDS();dsUnlocked=true;setTimeout(()=>{go('designer');issueRecovery('dz',true)},350)}}),250)}
 function unlockCodeForm(){openForm({title:'🔓 رمز فتح قفل لعميل',data:{},fields:[{html:'<p class="hint" style="margin-bottom:10px">العميل يشوف «رقم الجهاز» بشاشة «نسيت الرمز؟». الرمز يشتغل اليوم وباچر فقط.</p>'},{k:'id',l:'رقم جهاز العميل',req:1,ph:'D... أو C...'}],
  onSave:v=>{const id=String(v.id).trim().toUpperCase(),code=makeUnlock(id);setTimeout(()=>{const c=DS.clients.find(x=>x.id===id);window._cmsg=`رمز فتح قفل ${DS.app.name}:\n${code}\nاكتبه من «نسيت الرمز؟» ← «عندي رمز فتح من المصمم»`;const a=document.createElement('div');a.className='alertbox';a.innerHTML=`<div class="card"><div style="font-size:44px">🔓</div><h2>رمز الفتح</h2><p class="muted" style="font-size:13px">الجهاز ${esc(id)} · صالح اليوم وباچر</p><div class="codebox">${code}</div><button class="btn w" onclick="copyTxt(window._cmsg)">📋 نسخ الرسالة</button><a class="btn w" style="margin-top:8px;background:#25d366;box-shadow:none;text-decoration:none" target="_blank" href="https://wa.me/${c&&c.phone?waNum(c.phone):''}?text=${encodeURIComponent(window._cmsg)}">إرسال بالواتساب</a><button class="link" style="margin-top:10px" onclick="this.closest('.alertbox').remove()">إغلاق</button></div>`;document.body.appendChild(a)},350)}})}
+/* ================= إرسال نسخة من التطبيق ================= */
+const isClientCopy=()=>!!(CFG&&CFG.client);
+function shareTo(text,phone){const n=phone?waNum(phone):'';open(`https://wa.me/${n}?text=${encodeURIComponent(text)}`,'_blank')}
+function phoneMsg(){return `📲 تطبيق ${DS.app.name}\n${hostURL()}\n\n• بالأندرويد: افتح الرابط بكروم ← القائمة ⋮ ← «تثبيت التطبيق»\n• بالآيفون: افتحه بسفاري ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية»\n\nيشتغل بدون إنترنت بعد أول فتح.`}
+function pcMsg(){return `💻 تطبيق ${DS.app.name} للحاسوب\n${hostURL()}\n\nافتح الرابط بكروم أو إيدج ← اضغط أيقونة التثبيت بشريط العنوان (أو من القائمة ← «تثبيت التطبيق»)، فيصير برنامج على سطح المكتب ويشتغل بدون إنترنت.`}
+function appFile(){const ds=JSON.parse(JSON.stringify(DS));ds.clients=[];const html=buildHTML({ds}),name=`${DS.app.name}.html`.replace(/\s+/g,'_');return new File([html],name,{type:'text/html'})}
+async function sendFile(){const f=appFile(),txt=`📎 ملف تطبيق ${DS.app.name} — افتحه بالمتصفح (كروم أو إيدج) ويشتغل مباشرة بدون إنترنت.`;
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:DS.app.name,text:txt});return}}catch(e){if(e.name==='AbortError')return}
+ dl(f,f.name);toast('💾 انحفظ الملف بالتنزيلات — أرفقه بالواتساب');setTimeout(()=>shareTo(txt,($('#shPh')||{}).value),900)}
+async function sysShare(text){try{if(navigator.share){await navigator.share({title:DS.app.name,text});return}}catch(e){if(e.name==='AbortError')return}copyTxt(text)}
+function showQRof(text,title){const a=document.createElement('div');a.className='alertbox';a.style.zIndex=95;a.onclick=e=>{if(e.target===a)a.remove()};a.innerHTML=`<div class="card"><h2 style="margin-bottom:10px">${title}</h2><div class="qr-wrap">${qrSVG(text,230)}<small>صوّره بكاميرا الهاتف</small></div><button class="btn ghost w" style="margin-top:12px" onclick="this.closest('.alertbox').remove()">إغلاق</button></div>`;document.body.appendChild(a)}
+function shareApp(){if(isClientCopy()){const id=CFG.client.id;openSheet(`<h2>📤 نسخة على جهاز ثاني</h2><p class="hint" style="line-height:1.9">هذي نسخة مرخّصة باسمك ولا تنتقل لأشخاص ثانيين. لنقل بياناتك لجهازك الثاني استخدم «مزامنة أجهزتي» من الإعدادات، ولنسخة إضافية تواصل ويّا المصمم.</p><div class="acts" style="flex-wrap:wrap"><button class="btn" onclick="closeSheet(true);openSettings('sync')">🔄 مزامنة أجهزتي</button>${DESIGNER.whatsapp?`<a class="btn" style="background:#25d366;box-shadow:none;text-decoration:none" target="_blank" href="https://wa.me/${DESIGNER.whatsapp}?text=${encodeURIComponent(`أرغب بنسخة إضافية من تطبيق ${DS.app.name}\nرقم نسختي: ${id}`)}">واتساب المصمم</a>`:''}</div>`);return}
+ const hosted=/^https?:/.test(location.protocol)||(DS.app&&DS.app.url)||HOST_DEF;
+ openSheet(`<h2>📤 إرسال نسخة من التطبيق</h2>
+ <div class="f"><label>رقم الواتساب (اختياري — فارغ تختار المحادثة بنفسك)</label><input class="inp" id="shPh" type="tel" dir="ltr" placeholder="07xxxxxxxxx"></div>
+ <div class="share-card"><div class="sc-h"><span>📱</span><div><b>نسخة للهاتف</b><small>رابط يثبّت التطبيق على الأندرويد أو الآيفون</small></div></div>
+  <div class="sc-btns"><button class="btn sm" style="background:#25d366;box-shadow:none" onclick="shareTo(phoneMsg(),$('#shPh').value)">واتساب</button><button class="btn sm ghost" onclick="sysShare(phoneMsg())">↗️ مشاركة</button><button class="btn sm ghost" onclick="showQRof(hostURL(),'📱 صوّر بكاميرا الهاتف')">QR</button><button class="btn sm ghost" onclick="copyTxt(hostURL())">📋 الرابط</button></div></div>
+ <div class="share-card"><div class="sc-h"><span>💻</span><div><b>نسخة للحاسوب</b><small>رابط التثبيت على ويندوز، أو ملف يشتغل مباشرة بدون إنترنت</small></div></div>
+  <div class="sc-btns"><button class="btn sm" style="background:#25d366;box-shadow:none" onclick="shareTo(pcMsg(),$('#shPh').value)">واتساب الرابط</button><button class="btn sm" onclick="sendFile()">📎 إرسال الملف</button><button class="btn sm ghost" onclick="const f=appFile();dl(f,f.name);toast('💾 تم حفظ الملف')">💾 حفظ الملف</button></div></div>
+ <div class="share-card"><div class="sc-h"><span>🔗</span><div><b>نسخة لجهازي ويّا بياناتي</b><small>لجهازك الثاني فقط — يربطه ويجيب كل بياناتك</small></div></div>
+  <div class="sc-btns">${syncOn()?`<button class="btn sm" style="background:#25d366;box-shadow:none" onclick="shareTo('🔗 رابط ربط جهازي بتطبيق ${esc(DS.app.name)} (خاص — لا ترسله لأحد):\\n'+linkURL(),$('#shPh').value)">واتساب</button><button class="btn sm ghost" onclick="showQRof(linkURL(),'🔗 صوّر بهاتفك')">QR</button><button class="btn sm ghost" onclick="copyTxt(linkURL())">📋 الرابط</button>`:`<button class="btn sm" onclick="closeSheet(true);startLink()">🔗 فعّل المزامنة أولاً</button>`}</div><p class="hint" style="margin-top:6px">⚠️ هذا الرابط بيه رمزك السري، ترسله لنفسك بس.</p></div>
+ <p class="hint">النسخة الجديدة تبدأ فارغة لصاحبها${DS.pw?'، ولوحة المصمم بيها محمية بكلمة سرك':''}. لنسخ العملاء بترخيص وتفعيل استخدم لوحة المصمم.</p>`)}
 let _syncT=null;function syncSoon(){clearTimeout(_syncT);_syncT=setTimeout(()=>syncNow(),2500)}
 setInterval(()=>{if(syncOn()&&(_syncDirty||_syncDsDirty||Date.now()-_syncLastPull>20000))syncNow()},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncOn())syncNow()});
